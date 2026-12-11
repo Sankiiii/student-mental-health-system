@@ -1,54 +1,6 @@
 ========================================================================
   CAMPUS MINDCARE — STUDENT MENTAL HEALTH DETECTION & SUPPORT SYSTEM
-  STEP-BY-STEP GUIDE FOR WINDOWS (NO CODING EXPERIENCE NEEDED)
-========================================================================
 
-YES — THIS PROJECT WORKS 100% SMOOTHLY ON WINDOWS 10 AND WINDOWS 11.
-You do NOT need to write any code or install any database software.
-Just follow the simple steps below once, and after that it starts
-with a single double-click.
-
-
-------------------------------------------------------------------------
-STEP 1: INSTALL PYTHON (ONE-TIME ONLY — SKIP IF ALREADY INSTALLED)
-------------------------------------------------------------------------
-1. Open Chrome or Edge and go to:
-   https://www.python.org/downloads/
-
-2. Click the big yellow "Download Python 3.xx" button.
-
-3. Open the downloaded installer file.
-
-4. VERY IMPORTANT:
-   At the bottom of the first installer screen, TICK the checkbox:
-   [x] Add python.exe to PATH
-
-5. Click "Install Now" and wait until it says "Setup was successful".
-   Then click "Close".
-
-
-------------------------------------------------------------------------
-STEP 2: GET THE PROJECT FOLDER ON YOUR WINDOWS PC
-------------------------------------------------------------------------
-Choose EITHER Option A (from GitHub) OR Option B (from USB / Drive):
-
-OPTION A — Download Directly from GitHub (No Git Needed):
-  1. Open: https://github.com/Sankiiii/student-mental-health-system
-  2. Click the green "<> Code" button -> click "Download ZIP".
-  3. Find the downloaded ZIP file in your Downloads folder.
-  4. Right-click the ZIP file -> click "Extract All..." -> click "Extract".
-  5. Open the extracted folder "student-mental-health-system-main".
-
-OPTION B — Copied via Pen Drive / Google Drive:
-  1. Copy the folder "student-mental-health-system" onto your Desktop.
-  2. Open the folder.
-  (Note: Even if a ".venv" folder from a Mac was copied accidentally,
-   the Windows launcher automatically cleans and rebuilds it for you.)
-
-
-------------------------------------------------------------------------
-STEP 3: RUN THE APPLICATION (1-CLICK LAUNCH)
-------------------------------------------------------------------------
 1. Inside the project folder, find the file named:
       run_windows.bat
 
