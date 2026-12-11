@@ -1,102 +1,120 @@
 {
-  "version": "1.0",
-  "title": "University Student Mental Health & Well-Being Screening Questionnaire (48 Items)",
+  "version": "2.0",
+  "title": "University Student Mental Well-Being Screening Questionnaire (48 Statements, Domains A-F)",
   "scale": {
     "min": 0,
     "max": 4,
     "labels": {
       "0": "Never",
       "1": "Rarely",
-      "2": "Sometimes",
+      "2": "Occasionally",
       "3": "Often",
-      "4": "Almost Always"
+      "4": "Always"
     }
+  },
+  "domain_thresholds": {
+    "Low": [0.0, 25.0],
+    "Moderate": [25.0, 50.0],
+    "High": [50.0, 75.0],
+    "Very High": [75.0, 100.0]
   },
   "subscales": [
     {
-      "id": "academic_stress",
-      "name": "Academic Pressure & Burnout",
-      "description": "Coursework overload, exam pressure, performance fear, and academic exhaustion."
+      "id": "stress_anxiety",
+      "code": "A",
+      "name": "Domain A: Stress & Anxiety (Emotional Status)",
+      "short_name": "Stress & Anxiety",
+      "description": "Emotional tension, persistent worry, restlessness, rumination, and stress recovery."
     },
     {
-      "id": "anxiety_distress",
-      "name": "Anxiety & Emotional Distress",
-      "description": "Persistent worry, restlessness, rumination, and physical tension."
+      "id": "sleep_disorder",
+      "code": "B",
+      "name": "Domain B: Sleep Disorder (Resting & Sleep Nature)",
+      "short_name": "Sleep Disorder",
+      "description": "Difficulty falling or staying asleep, irregular schedules, fatigue, and sleep quality."
     },
     {
-      "id": "depressive_mood",
-      "name": "Depressive Mood & Hopelessness",
-      "description": "Low mood, loss of interest, low energy, and pessimism about the future."
+      "id": "social_connectedness",
+      "code": "C",
+      "name": "Domain C: Social Connectedness & Belonging",
+      "short_name": "Social Connectedness",
+      "description": "Peer belonging, availability of trusted support, social withdrawal, and perceived stigma."
     },
     {
-      "id": "lifestyle_disruption",
-      "name": "Sleep, Eating & Lifestyle Disruption",
-      "description": "Sleep disturbance, irregular eating, appearance concerns, and low physical activity."
+      "id": "depression",
+      "code": "D",
+      "name": "Domain D: Depression",
+      "short_name": "Depression",
+      "description": "Persistent low mood, loss of interest, low self-confidence, hopelessness, and emotional safety."
     },
     {
-      "id": "social_stigma",
-      "name": "Social Isolation & Stigma Barriers",
-      "description": "Loneliness, weak support network, and hesitation to share struggles or seek help."
+      "id": "physical_wellbeing",
+      "code": "E",
+      "name": "Domain E: Current Physical State (Physical Well-Being)",
+      "short_name": "Physical State",
+      "description": "Somatic stress reactions, physical health/pain impact, exercise habits, and substance coping."
     },
     {
-      "id": "coping_safety",
-      "name": "Coping Resilience & Safety Indicators",
-      "description": "Emotional coping capacity (Q41-Q44) and urgent safety screening items (Q45-Q48)."
+      "id": "areas_of_distress",
+      "code": "F",
+      "name": "Domain F: Areas of Distress & Academic Impact",
+      "short_name": "Areas of Distress",
+      "description": "Academic concentration, attendance, assignment completion, performance pressure, past trauma, and acute crisis."
     }
   ],
   "questions": [
-    {"id": "Q01", "subscale": "academic_stress", "reverse": false, "is_safety": false, "text": "I feel overwhelmed by the volume of assignments, projects, and exam deadlines."},
-    {"id": "Q02", "subscale": "academic_stress", "reverse": false, "is_safety": false, "text": "Worry about grades or CGPA interferes with my ability to relax after classes."},
-    {"id": "Q03", "subscale": "academic_stress", "reverse": false, "is_safety": false, "text": "I find it difficult to concentrate during lectures or while studying."},
-    {"id": "Q04", "subscale": "academic_stress", "reverse": false, "is_safety": false, "text": "I feel mentally exhausted by academic expectations from family or myself."},
-    {"id": "Q05", "subscale": "academic_stress", "reverse": false, "is_safety": false, "text": "I delay starting academic tasks because the pressure feels too intense."},
-    {"id": "Q06", "subscale": "academic_stress", "reverse": false, "is_safety": false, "text": "I feel anxious about my career prospects or job placement after graduation."},
-    {"id": "Q07", "subscale": "academic_stress", "reverse": false, "is_safety": false, "text": "Even when I study hard, I feel I am falling behind my peers."},
-    {"id": "Q08", "subscale": "academic_stress", "reverse": false, "is_safety": false, "text": "Academic pressure makes me lose confidence in my abilities."},
+    {"id": "Q01", "subscale": "stress_anxiety", "reverse": false, "is_safety": false, "text": "I feel nervous, tense, or emotionally on edge during the week."},
+    {"id": "Q02", "subscale": "stress_anxiety", "reverse": false, "is_safety": false, "text": "I find it difficult to stop or control repetitive worrying thoughts."},
+    {"id": "Q03", "subscale": "stress_anxiety", "reverse": false, "is_safety": false, "text": "Small everyday setbacks trigger strong feelings of panic or emotional overwhelm."},
+    {"id": "Q04", "subscale": "stress_anxiety", "reverse": false, "is_safety": false, "text": "I feel restless and struggle to sit calmly without feeling uneasy."},
+    {"id": "Q05", "subscale": "stress_anxiety", "reverse": false, "is_safety": false, "text": "I feel irritable or easily frustrated when academic or personal demands build up."},
+    {"id": "Q06", "subscale": "stress_anxiety", "reverse": false, "is_safety": false, "text": "I repeatedly replay mistakes or stressful conversations in my mind."},
+    {"id": "Q07", "subscale": "stress_anxiety", "reverse": false, "is_safety": false, "text": "After a stressful experience, it takes me a long time to feel settled again."},
+    {"id": "Q08", "subscale": "stress_anxiety", "reverse": true, "is_safety": false, "text": "I am able to calm myself effectively using healthy strategies when stress builds up."},
 
-    {"id": "Q09", "subscale": "anxiety_distress", "reverse": false, "is_safety": false, "text": "I feel nervous, tense, or on edge for much of the day."},
-    {"id": "Q10", "subscale": "anxiety_distress", "reverse": false, "is_safety": false, "text": "I cannot stop or control repetitive worrying thoughts."},
-    {"id": "Q11", "subscale": "anxiety_distress", "reverse": false, "is_safety": false, "text": "I experience physical symptoms of stress such as rapid heartbeat, headaches, or tight muscles."},
-    {"id": "Q12", "subscale": "anxiety_distress", "reverse": false, "is_safety": false, "text": "Small everyday setbacks trigger strong feelings of panic or distress."},
-    {"id": "Q13", "subscale": "anxiety_distress", "reverse": false, "is_safety": false, "text": "I repeatedly replay mistakes or uncomfortable conversations in my mind."},
-    {"id": "Q14", "subscale": "anxiety_distress", "reverse": false, "is_safety": false, "text": "I feel irritable or easily frustrated over minor issues."},
-    {"id": "Q15", "subscale": "anxiety_distress", "reverse": false, "is_safety": false, "text": "I feel restless and find it hard to sit calmly without feeling uneasy."},
-    {"id": "Q16", "subscale": "anxiety_distress", "reverse": false, "is_safety": false, "text": "I have a persistent sense that something bad is about to happen."},
+    {"id": "Q09", "subscale": "sleep_disorder", "reverse": false, "is_safety": false, "text": "I have difficulty falling asleep at night even when I feel tired."},
+    {"id": "Q10", "subscale": "sleep_disorder", "reverse": false, "is_safety": false, "text": "I wake up during the night and struggle to return to sleep."},
+    {"id": "Q11", "subscale": "sleep_disorder", "reverse": false, "is_safety": false, "text": "My sleep schedule is irregular because of late-night study pressure or screen use."},
+    {"id": "Q12", "subscale": "sleep_disorder", "reverse": false, "is_safety": false, "text": "I feel excessively sleepy or drained during morning lectures and daytime routines."},
+    {"id": "Q13", "subscale": "sleep_disorder", "reverse": false, "is_safety": false, "text": "Stressful thoughts keep my mind active when I try to rest at night."},
+    {"id": "Q14", "subscale": "sleep_disorder", "reverse": false, "is_safety": false, "text": "I rely on caffeine or energy drinks to stay awake after poor sleep."},
+    {"id": "Q15", "subscale": "sleep_disorder", "reverse": false, "is_safety": false, "text": "Getting out of bed to start my daily university routine feels unusually difficult."},
+    {"id": "Q16", "subscale": "sleep_disorder", "reverse": true, "is_safety": false, "text": "I wake up feeling well-rested and refreshed on most mornings."},
 
-    {"id": "Q17", "subscale": "depressive_mood", "reverse": false, "is_safety": false, "text": "I feel sad, empty, or emotionally down over the past two weeks."},
-    {"id": "Q18", "subscale": "depressive_mood", "reverse": false, "is_safety": false, "text": "I have lost interest or pleasure in hobbies and activities I normally enjoy."},
-    {"id": "Q19", "subscale": "depressive_mood", "reverse": false, "is_safety": false, "text": "I feel persistently fatigued or lacking energy even after resting."},
-    {"id": "Q20", "subscale": "depressive_mood", "reverse": false, "is_safety": false, "text": "I feel worthless or overly critical of myself as a failure."},
-    {"id": "Q21", "subscale": "depressive_mood", "reverse": false, "is_safety": false, "text": "I feel hopeless that my current difficulties will ever improve."},
-    {"id": "Q22", "subscale": "depressive_mood", "reverse": false, "is_safety": false, "text": "Getting out of bed and starting my daily routine feels unusually hard."},
-    {"id": "Q23", "subscale": "depressive_mood", "reverse": false, "is_safety": false, "text": "I feel emotionally numb or disconnected from my surroundings."},
-    {"id": "Q24", "subscale": "depressive_mood", "reverse": false, "is_safety": false, "text": "I cry easily or feel close to tears without a clear immediate trigger."},
+    {"id": "Q17", "subscale": "social_connectedness", "reverse": false, "is_safety": false, "text": "I feel lonely or disconnected even when surrounded by other students on campus."},
+    {"id": "Q18", "subscale": "social_connectedness", "reverse": false, "is_safety": false, "text": "I withdraw from friends, classmates, or family when I am under pressure."},
+    {"id": "Q19", "subscale": "social_connectedness", "reverse": false, "is_safety": false, "text": "Over the past six months, I have felt excluded, stigmatized, or treated unfairly."},
+    {"id": "Q20", "subscale": "social_connectedness", "reverse": false, "is_safety": false, "text": "I hesitate to share emotional struggles because I worry others will judge me."},
+    {"id": "Q21", "subscale": "social_connectedness", "reverse": false, "is_safety": false, "text": "I hide my mental stress because I do not want to feel like a burden to others."},
+    {"id": "Q22", "subscale": "social_connectedness", "reverse": true, "is_safety": false, "text": "I have at least one trusted person I can comfortably approach for emotional support."},
+    {"id": "Q23", "subscale": "social_connectedness", "reverse": true, "is_safety": false, "text": "I feel a sense of belonging and acceptance within my university peer group."},
+    {"id": "Q24", "subscale": "social_connectedness", "reverse": true, "is_safety": false, "text": "I know where to access confidential emotional or mental health support when needed."},
 
-    {"id": "Q25", "subscale": "lifestyle_disruption", "reverse": false, "is_safety": false, "text": "I have trouble falling asleep, staying asleep, or waking up feeling unrested."},
-    {"id": "Q26", "subscale": "lifestyle_disruption", "reverse": false, "is_safety": false, "text": "My sleep schedule is irregular due to late-night screen use or stress."},
-    {"id": "Q27", "subscale": "lifestyle_disruption", "reverse": false, "is_safety": false, "text": "I skip meals, eat irregularly, or overeat when feeling stressed."},
-    {"id": "Q28", "subscale": "lifestyle_disruption", "reverse": false, "is_safety": false, "text": "I feel distressed or self-conscious about my physical appearance or body weight."},
-    {"id": "Q29", "subscale": "lifestyle_disruption", "reverse": false, "is_safety": false, "text": "I rarely engage in physical exercise, sports, or brisk walking during the week."},
-    {"id": "Q30", "subscale": "lifestyle_disruption", "reverse": false, "is_safety": false, "text": "I rely heavily on caffeine or energy drinks to get through classes or study sessions."},
-    {"id": "Q31", "subscale": "lifestyle_disruption", "reverse": false, "is_safety": false, "text": "Excessive phone or social media scrolling leaves me feeling more drained."},
-    {"id": "Q32", "subscale": "lifestyle_disruption", "reverse": false, "is_safety": false, "text": "Physical discomfort (stomach upset, eye strain, body aches) accompanies my stress."},
+    {"id": "Q25", "subscale": "depression", "reverse": false, "is_safety": false, "text": "I feel persistently sad, empty, or emotionally down."},
+    {"id": "Q26", "subscale": "depression", "reverse": false, "is_safety": false, "text": "I have lost interest or pleasure in hobbies and activities I normally enjoy."},
+    {"id": "Q27", "subscale": "depression", "reverse": false, "is_safety": false, "text": "I notice a slowing down in my movement, speech, or daily energy."},
+    {"id": "Q28", "subscale": "depression", "reverse": false, "is_safety": false, "text": "I feel negative about myself or feel that I have lost confidence in my abilities."},
+    {"id": "Q29", "subscale": "depression", "reverse": false, "is_safety": false, "text": "I frequently feel hopeless that there is no way to improve my situation."},
+    {"id": "Q30", "subscale": "depression", "reverse": true, "is_safety": false, "text": "I feel optimistic and capable of handling the challenges ahead this semester."},
+    {"id": "Q31", "subscale": "depression", "reverse": false, "is_safety": true, "text": "I feel like life is not worth living."},
+    {"id": "Q32", "subscale": "depression", "reverse": false, "is_safety": true, "text": "I feel unable to keep myself safe when overwhelmed by emotional pain."},
 
-    {"id": "Q33", "subscale": "social_stigma", "reverse": false, "is_safety": false, "text": "I feel lonely or isolated even when I am around other students on campus."},
-    {"id": "Q34", "subscale": "social_stigma", "reverse": false, "is_safety": false, "text": "I feel there is no one I can openly talk to when I am struggling emotionally."},
-    {"id": "Q35", "subscale": "social_stigma", "reverse": false, "is_safety": false, "text": "I withdraw from friends, hostel mates, or family when I feel under pressure."},
-    {"id": "Q36", "subscale": "social_stigma", "reverse": false, "is_safety": false, "text": "I worry that peers or faculty would judge me if they knew I sought counseling."},
-    {"id": "Q37", "subscale": "social_stigma", "reverse": false, "is_safety": false, "text": "I believe asking for mental health support is a sign of personal weakness."},
-    {"id": "Q38", "subscale": "social_stigma", "reverse": false, "is_safety": false, "text": "I hide my emotional difficulties because I do not want to burden others."},
-    {"id": "Q39", "subscale": "social_stigma", "reverse": false, "is_safety": false, "text": "Financial or family pressure adds strain that I cannot discuss comfortably."},
-    {"id": "Q40", "subscale": "social_stigma", "reverse": false, "is_safety": false, "text": "I am unsure where or how to access confidential support on campus."},
+    {"id": "Q33", "subscale": "physical_wellbeing", "reverse": false, "is_safety": false, "text": "When demands build up, I notice physical reactions such as muscle tension, stomach discomfort, sweating, shaking, or a racing heartbeat."},
+    {"id": "Q34", "subscale": "physical_wellbeing", "reverse": false, "is_safety": false, "text": "Physical health problems or persistent body pain have negatively affected my mental well-being recently."},
+    {"id": "Q35", "subscale": "physical_wellbeing", "reverse": false, "is_safety": false, "text": "I skip meals, eat irregularly, or overeat when I feel stressed."},
+    {"id": "Q36", "subscale": "physical_wellbeing", "reverse": false, "is_safety": false, "text": "I experience frequent headaches, eye strain, or physical exhaustion linked to stress."},
+    {"id": "Q37", "subscale": "physical_wellbeing", "reverse": false, "is_safety": false, "text": "I use smoking, vaping, alcohol, or similar habits specifically to cope with stress."},
+    {"id": "Q38", "subscale": "physical_wellbeing", "reverse": true, "is_safety": false, "text": "I make time for physical exercise or workout beyond my daily academic routine."},
+    {"id": "Q39", "subscale": "physical_wellbeing", "reverse": true, "is_safety": false, "text": "I engage in at least 30 minutes of physical activity on most days of the week."},
+    {"id": "Q40", "subscale": "physical_wellbeing", "reverse": false, "is_safety": false, "text": "I feel self-conscious or distressed about my physical health or body appearance."},
 
-    {"id": "Q41", "subscale": "coping_safety", "reverse": true, "is_safety": false, "text": "I am able to calm myself down using healthy strategies when stress builds up."},
-    {"id": "Q42", "subscale": "coping_safety", "reverse": true, "is_safety": false, "text": "I can adapt flexibly when plans change or unexpected academic setbacks occur."},
-    {"id": "Q43", "subscale": "coping_safety", "reverse": true, "is_safety": false, "text": "I take short mindful breaks or relaxation time to recharge during busy weeks."},
-    {"id": "Q44", "subscale": "coping_safety", "reverse": true, "is_safety": false, "text": "I feel hopeful and capable of handling the challenges ahead this semester."},
-    {"id": "Q45", "subscale": "coping_safety", "reverse": false, "is_safety": true, "text": "I have had persistent thoughts that life is not worth living or that others would be better off without me."},
-    {"id": "Q46", "subscale": "coping_safety", "reverse": false, "is_safety": true, "text": "I have had thoughts about hurting or harming myself."},
-    {"id": "Q47", "subscale": "coping_safety", "reverse": false, "is_safety": true, "text": "I currently feel unable to keep myself safe when overwhelmed by emotional pain."},
-    {"id": "Q48", "subscale": "coping_safety", "reverse": false, "is_safety": true, "text": "I feel I am in an immediate emotional crisis and need urgent help right now."}
+    {"id": "Q41", "subscale": "areas_of_distress", "reverse": false, "is_safety": false, "text": "Mental stress negatively affects my concentration during lectures or while studying."},
+    {"id": "Q42", "subscale": "areas_of_distress", "reverse": false, "is_safety": false, "text": "Emotional pressure reduces my regular class attendance or participation."},
+    {"id": "Q43", "subscale": "areas_of_distress", "reverse": false, "is_safety": false, "text": "Stress makes it hard for me to complete assignments and projects on time."},
+    {"id": "Q44", "subscale": "areas_of_distress", "reverse": false, "is_safety": false, "text": "My overall academic performance has declined due to mental or emotional strain."},
+    {"id": "Q45", "subscale": "areas_of_distress", "reverse": false, "is_safety": false, "text": "Traumatic experiences or unforgettable distressing events from the past still affect my present life."},
+    {"id": "Q46", "subscale": "areas_of_distress", "reverse": true, "is_safety": false, "text": "I am able to manage academic deadlines and university expectations smoothly."},
+    {"id": "Q47", "subscale": "areas_of_distress", "reverse": false, "is_safety": true, "text": "I feel trapped in severe emotional distress with no healthy way to cope."},
+    {"id": "Q48", "subscale": "areas_of_distress", "reverse": false, "is_safety": true, "text": "I feel I am in an immediate emotional crisis and need urgent support right now."}
   ]
 }

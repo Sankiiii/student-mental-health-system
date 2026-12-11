@@ -58,21 +58,26 @@
 
 <div class="grid-2">
   <div class="card">
-    <h2>Layer 4 Output Graph — Six-Subscale Profile</h2>
+    <h2>Layer 4 Output Graph — Six-Domain Profile (Domains A–F)</h2>
     <div id="radar-chart" class="chart-container"></div>
     <div style="margin-top: 0.75rem;">
       {% for item in res.explanation.subscale_breakdown %}
+        {% set meter_cls = 'very-high' if item.level == 'Very High' else item.level|lower %}
+        {% set cat_badge = 'badge-urgent' if item.level == 'Very High' else ('badge-high' if item.level == 'High' else ('badge-needs' if item.level == 'Moderate' else 'badge-lower')) %}
         <div class="meter-row">
           <div class="meter-head">
-            <span><strong>{{ item.label }}</strong> ({{ item.level }})</span>
-            <span>{{ "%.1f"|format(item.score) }} / 100</span>
+            <span><strong>Domain {{ item.code }}: {{ item.label }}</strong> <span class="badge {{ cat_badge }}" style="font-size: 0.72rem;">{{ item.level }}</span></span>
+            <span>{{ "%.1f"|format(item.raw_score) }}/{{ item.max_score }} ({{ "%.1f"|format(item.score) }}%)</span>
           </div>
           <div class="meter-track">
-            <div class="meter-fill {{ item.level|lower }}" style="width: {{ item.score }}%;"></div>
+            <div class="meter-fill {{ meter_cls }}" style="width: {{ item.score }}%;"></div>
           </div>
         </div>
       {% endfor %}
     </div>
+    <p style="font-size: 0.8rem; color: var(--muted); margin: 0.85rem 0 0;">
+      Uniform 0–4 scale (Never=0, Rarely=1, Occasionally=2, Often=3, Always=4). Reverse scoring (4 &minus; raw) applied to {{ res.reverse_scored_items|length }} positive statement(s). Categories: Low (0–25%), Moderate (25–50%), High (50–75%), Very High (75–100%).
+    </p>
   </div>
 
   <div class="card">

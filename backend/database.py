@@ -486,23 +486,37 @@ def get_governance_summary(db_path: Path = DATABASE_PATH) -> dict[str, Any]:
 
 
 def _build_profile_answers(
-    acad: int, anx: int, mood: int, life: int, social: int, coping: int, safety: list[int]
+    dom_a: int,
+    dom_b: int,
+    dom_c: int,
+    dom_d: int,
+    dom_e: int,
+    dom_f: int,
+    safety: list[int],
 ) -> dict[str, int]:
+    """Build 0-4 raw answers across Domains A-F, keeping positive items in raw orientation."""
+    from core.questionnaire import load_questionnaire
+
+    domain_levels = {
+        "stress_anxiety": dom_a,
+        "sleep_disorder": dom_b,
+        "social_connectedness": dom_c,
+        "depression": dom_d,
+        "physical_wellbeing": dom_e,
+        "areas_of_distress": dom_f,
+    }
+    schema = load_questionnaire()
     answers: dict[str, int] = {}
-    for i in range(1, 9):
-        answers[f"Q{i:02d}"] = acad
-    for i in range(9, 17):
-        answers[f"Q{i:02d}"] = anx
-    for i in range(17, 25):
-        answers[f"Q{i:02d}"] = mood
-    for i in range(25, 33):
-        answers[f"Q{i:02d}"] = life
-    for i in range(33, 41):
-        answers[f"Q{i:02d}"] = social
-    for i in range(41, 45):
-        answers[f"Q{i:02d}"] = coping
-    for idx, q_num in enumerate(range(45, 49)):
-        answers[f"Q{q_num:02d}"] = safety[idx]
+    safety_idx = 0
+    for q in schema["questions"]:
+        q_id = q["id"]
+        if q["is_safety"]:
+            answers[q_id] = safety[safety_idx]
+            safety_idx += 1
+        else:
+            distress = domain_levels[q["subscale"]]
+            # Store raw response for positive statements so reverse scoring (4 - raw) recovers distress
+            answers[q_id] = (4 - distress) if q["reverse"] else distress
     return answers
 
 
@@ -521,36 +535,36 @@ def _seed_initial_records(db_path: Path = DATABASE_PATH) -> None:
     s4 = create_user("student4", "Ananya Joshi", "student123", "student", "MCA", 2, db_path)
 
     for uid, uname in [(s1, "student1"), (s2, "student2"), (s3, "student3"), (s4, "student4")]:
-        record_consent(uid, uname, "v1.0", db_path)
+        record_consent(uid, uname, "v2.0", db_path)
 
-    # Student 1: longitudinal progress (18 days ago -> sub-threshold; 2 days ago -> lower concern)
-    res_s1_old = run_full_assessment(_build_profile_answers(3, 2, 2, 2, 2, 2, [0, 0, 0, 0]))
+    # Student 1: longitudinal progress (18 days ago -> sub-threshold Moderate/High; 2 days ago -> Low/Lower Concern)
+    res_s1_old = run_full_assessment(_build_profile_answers(2, 2, 2, 2, 2, 3, [0, 0, 0, 0]))
     a1_old = save_assessment(s1, "student1", res_s1_old, submitted_at=_now_iso(-18), db_path=db_path)
     add_follow_up(
         a1_old, s1, "counselor",
         (datetime.now() - timedelta(days=4)).strftime("%Y-%m-%d"),
-        "Student adopted 4-7-8 breathing and structured sleep routine before mid-sems; noticeable stress drop.",
+        "Student adopted 4-7-8 breathing, 30-min evening walk, and consistent sleep schedule; clear improvement across Domains A, B, and F.",
         status="Completed",
         db_path=db_path,
     )
-    res_s1_new = run_full_assessment(_build_profile_answers(1, 1, 1, 1, 1, 3, [0, 0, 0, 0]))
+    res_s1_new = run_full_assessment(_build_profile_answers(1, 1, 1, 0, 1, 1, [0, 0, 0, 0]))
     save_assessment(s1, "student1", res_s1_new, submitted_at=_now_iso(-2), db_path=db_path)
 
-    # Student 2: High Concern (academic burnout + anxiety + sleep disruption)
-    res_s2 = run_full_assessment(_build_profile_answers(4, 3, 3, 3, 2, 1, [1, 0, 0, 0]))
+    # Student 2: High Concern (Very High stress & academic distress + High sleep & depression)
+    res_s2 = run_full_assessment(_build_profile_answers(4, 3, 2, 3, 3, 4, [1, 0, 0, 0]))
     a2 = save_assessment(s2, "student2", res_s2, submitted_at=_now_iso(-3), db_path=db_path)
     add_follow_up(
         a2, s2, "counselor",
         (datetime.now() + timedelta(days=3)).strftime("%Y-%m-%d"),
-        "Initial intake scheduled with Student Wellness Cell to address exam burnout and insomnia.",
+        "Initial counseling intake scheduled to address Very High Stress & Sleep Disorder.",
         status="Scheduled",
         db_path=db_path,
     )
 
     # Student 3: Urgent Safety Concern (triggers live open safety alert on dashboard)
-    res_s3 = run_full_assessment(_build_profile_answers(4, 4, 4, 3, 3, 0, [3, 2, 2, 2]))
+    res_s3 = run_full_assessment(_build_profile_answers(4, 4, 3, 4, 3, 4, [3, 2, 3, 2]))
     save_assessment(s3, "student3", res_s3, submitted_at=_now_iso(-1), db_path=db_path)
 
     # Student 4: Sub-threshold / Needs Further Assessment
-    res_s4 = run_full_assessment(_build_profile_answers(3, 2, 2, 3, 2, 2, [0, 0, 0, 0]))
+    res_s4 = run_full_assessment(_build_profile_answers(2, 3, 2, 1, 2, 2, [0, 0, 0, 0]))
     save_assessment(s4, "student4", res_s4, submitted_at=_now_iso(-1), db_path=db_path)

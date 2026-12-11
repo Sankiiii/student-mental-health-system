@@ -1,4 +1,4 @@
-"""Generate a realistic 600-student university survey dataset for model training and validation."""
+"""Generate a realistic 600-student university survey dataset for Domains A-F (0-4 uniform scale)."""
 
 from __future__ import annotations
 
@@ -16,11 +16,11 @@ def generate_student_dataset(
     seed: int = 42,
     output_path: Path = DATASET_PATH,
 ) -> Path:
-    """Create a reproducible synthetic university survey dataset across 4 risk tiers.
+    """Create a reproducible 600-student dataset across Domains A-F and 4 risk tiers.
 
-    The tier distribution reflects university screening epidemiology reported in
-    literature (substantial sub-threshold group, moderate high-concern group,
-    and smaller urgent-safety group).
+    Positive statements ('reverse': true) are generated in raw response orientation
+    (higher raw score = healthier/more positive) so reverse scoring (4 - raw) is
+    exercised identically during training and live student inference.
     """
     rng = np.random.default_rng(seed)
 
@@ -28,7 +28,6 @@ def generate_student_dataset(
         schema = json.load(handle)
     questions = schema["questions"]
 
-    # Class distribution: Lower (36%), Needs Further Assessment (34%), High (22%), Urgent (8%)
     tier_counts = [
         ("Lower Concern", int(n_samples * 0.36)),
         ("Needs Further Assessment", int(n_samples * 0.34)),
@@ -37,48 +36,49 @@ def generate_student_dataset(
     assigned = sum(count for _, count in tier_counts)
     tier_counts.append(("Urgent Safety Concern", n_samples - assigned))
 
-    # Mean latent distress profile (0..4 scale) per subscale for each risk tier
+    # Latent distress intensity (0..4 scale, higher = more distress) per domain
     tier_profiles = {
         "Lower Concern": {
-            "academic_stress": 1.15,
-            "anxiety_distress": 0.85,
-            "depressive_mood": 0.65,
-            "lifestyle_disruption": 1.10,
-            "social_stigma": 0.90,
-            "coping_resilience": 3.10,  # high raw score before reverse-scoring
+            "stress_anxiety": 0.90,
+            "sleep_disorder": 0.85,
+            "social_connectedness": 0.75,
+            "depression": 0.60,
+            "physical_wellbeing": 0.85,
+            "areas_of_distress": 0.95,
             "safety": 0.03,
         },
         "Needs Further Assessment": {
-            "academic_stress": 2.35,
-            "anxiety_distress": 2.05,
-            "depressive_mood": 1.75,
-            "lifestyle_disruption": 2.25,
-            "social_stigma": 1.90,
-            "coping_resilience": 2.05,
+            "stress_anxiety": 2.05,
+            "sleep_disorder": 1.95,
+            "social_connectedness": 1.75,
+            "depression": 1.65,
+            "physical_wellbeing": 1.90,
+            "areas_of_distress": 2.15,
             "safety": 0.12,
         },
         "High Concern": {
-            "academic_stress": 3.20,
-            "anxiety_distress": 3.10,
-            "depressive_mood": 2.95,
-            "lifestyle_disruption": 2.95,
-            "social_stigma": 2.85,
-            "coping_resilience": 1.05,
+            "stress_anxiety": 3.05,
+            "sleep_disorder": 2.95,
+            "social_connectedness": 2.80,
+            "depression": 2.90,
+            "physical_wellbeing": 2.85,
+            "areas_of_distress": 3.10,
             "safety": 0.45,
         },
         "Urgent Safety Concern": {
-            "academic_stress": 3.45,
-            "anxiety_distress": 3.45,
-            "depressive_mood": 3.55,
-            "lifestyle_disruption": 3.25,
-            "social_stigma": 3.30,
-            "coping_resilience": 0.65,
-            "safety": 2.65,
+            "stress_anxiety": 3.45,
+            "sleep_disorder": 3.35,
+            "social_connectedness": 3.25,
+            "depression": 3.55,
+            "physical_wellbeing": 3.20,
+            "areas_of_distress": 3.50,
+            "safety": 2.75,
         },
     }
 
     departments = ["MCA", "B.Tech CSE", "MBA", "B.Sc Data Science", "B.Com", "M.Sc Psychology"]
     semesters = [1, 2, 3, 4, 5, 6]
+    safety_ids = [q["id"] for q in questions if q["is_safety"]]
 
     rows: list[dict[str, object]] = []
     student_idx = 1
@@ -86,8 +86,7 @@ def generate_student_dataset(
     for tier_name, count in tier_counts:
         profile = tier_profiles[tier_name]
         for _ in range(count):
-            # Add individual student baseline shift to create realistic overlap across tiers
-            person_noise = rng.normal(0.0, 0.35)
+            person_noise = rng.normal(0.0, 0.34)
             row: dict[str, object] = {
                 "student_code": f"STU{student_idx:04d}",
                 "department": str(rng.choice(departments)),
@@ -96,31 +95,25 @@ def generate_student_dataset(
 
             for q in questions:
                 q_id = q["id"]
-                subscale = q["subscale"]
+                dom = q["subscale"]
                 if q["is_safety"]:
                     if tier_name == "Urgent Safety Concern":
-                        mean = profile["safety"] + rng.normal(0.0, 0.55)
-                        val = int(np.clip(np.round(mean), 1, 4))
+                        val = int(np.clip(np.round(profile["safety"] + rng.normal(0.0, 0.55)), 1, 4))
                     else:
-                        # Rarely non-zero for non-urgent tiers; capped at 1 so labels stay consistent
                         prob_one = 0.03 if tier_name == "Lower Concern" else (
                             0.08 if tier_name == "Needs Further Assessment" else 0.18
                         )
                         val = 1 if rng.random() < prob_one else 0
-                elif subscale == "coping_safety" and q["reverse"]:
-                    mean = profile["coping_resilience"] - 0.5 * person_noise
-                    val = int(np.clip(np.round(rng.normal(mean, 0.72)), 0, 4))
                 else:
-                    mean = profile[subscale] + person_noise
-                    val = int(np.clip(np.round(rng.normal(mean, 0.72)), 0, 4))
+                    distress_val = float(np.clip(np.round(rng.normal(profile[dom] + person_noise, 0.72)), 0, 4))
+                    # Convert positive statements into raw orientation so 4 - raw = distress_val
+                    val = int(4 - distress_val) if q["reverse"] else int(distress_val)
 
                 row[q_id] = val
 
-            # Ensure Urgent Safety Concern rows always have at least one clear safety flag (>= 2)
             if tier_name == "Urgent Safety Concern":
-                safety_vals = [int(row["Q45"]), int(row["Q46"]), int(row["Q47"]), int(row["Q48"])]
-                if max(safety_vals) < 2:
-                    flag_q = str(rng.choice(["Q45", "Q46", "Q47", "Q48"]))
+                if max(int(row[sid]) for sid in safety_ids) < 2:
+                    flag_q = str(rng.choice(safety_ids))
                     row[flag_q] = int(rng.integers(2, 5))
 
             row["risk_tier"] = tier_name

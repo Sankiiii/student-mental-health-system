@@ -53,15 +53,28 @@ def hilbert_space_distance(x: np.ndarray, y: np.ndarray, gamma: float) -> float:
     return float(np.sqrt(max(0.0, 2.0 * (1.0 - k_xy))))
 
 
-def _load_training_data(dataset_path: Path = DATASET_PATH) -> tuple[np.ndarray, np.ndarray, list[str]]:
+def _build_combined_feature_vector(
+    scored_items: list[float],
+    subscale_scores: dict[str, float],
+    domain_order: list[str],
+) -> list[float]:
+    """Combine reverse-scored 48 item scores (0..4) with 6 final domain scores (scaled 0..4)."""
+    domain_feats = [round(float(subscale_scores.get(d, 0.0)) / 25.0, 4) for d in domain_order]
+    return list(scored_items) + domain_feats
+
+
+def _load_training_data(
+    dataset_path: Path = DATASET_PATH,
+) -> tuple[np.ndarray, np.ndarray, list[str], list[str]]:
     if not dataset_path.exists():
         generate_student_dataset(output_path=dataset_path)
 
     schema = load_questionnaire()
     questions = schema["questions"]
+    domain_order = [s["id"] for s in schema["subscales"]]
     scale_max = int(schema["scale"]["max"])
-    feature_ids = [q["id"] for q in questions]
-    reverse_flags = [bool(q["reverse"]) for q in questions]
+    item_ids = [q["id"] for q in questions]
+    feature_ids = item_ids + [f"DOM_{s['code']}" for s in schema["subscales"]]
 
     X_rows: list[list[float]] = []
     y_rows: list[int] = []
@@ -70,19 +83,26 @@ def _load_training_data(dataset_path: Path = DATASET_PATH) -> tuple[np.ndarray, 
     with dataset_path.open("r", encoding="utf-8", newline="") as handle:
         reader = csv.DictReader(handle)
         for row in reader:
-            vec: list[float] = []
-            for q_id, is_rev in zip(feature_ids, reverse_flags):
-                raw_val = float(row[q_id])
-                aligned = (scale_max - raw_val) if is_rev else raw_val
-                vec.append(aligned)
-            X_rows.append(vec)
+            scored_items: list[float] = []
+            buckets: dict[str, list[float]] = {d: [] for d in domain_order}
+            for q in questions:
+                raw_val = float(row[q["id"]])
+                adjusted = (scale_max - raw_val) if q["reverse"] else raw_val
+                scored_items.append(adjusted)
+                buckets[q["subscale"]].append(adjusted)
+
+            sub_pcts = {
+                d: (sum(vals) / (len(vals) * scale_max)) * 100.0
+                for d, vals in buckets.items()
+            }
+            X_rows.append(_build_combined_feature_vector(scored_items, sub_pcts, domain_order))
             y_rows.append(tier_to_idx[row["risk_tier"]])
 
-    return np.asarray(X_rows, dtype=float), np.asarray(y_rows, dtype=int), feature_ids
+    return np.asarray(X_rows, dtype=float), np.asarray(y_rows, dtype=int), feature_ids, domain_order
 
 
 def _compute_median_heuristic_gamma(X_scaled: np.ndarray) -> float:
-    """Estimate Gaussian RBF gamma from median pairwise squared distance (stable across dimensions)."""
+    """Estimate Gaussian RBF gamma from median pairwise squared distance."""
     n = X_scaled.shape[0]
     rng = np.random.default_rng(42)
     sample_size = min(n, 250)
@@ -102,7 +122,7 @@ def train_and_validate_models(force: bool = False) -> dict[str, Any]:
     if not force and MODEL_ARTIFACT_PATH.exists() and VALIDATION_REPORT_PATH.exists():
         return load_model_bundle()
 
-    X, y, feature_ids = _load_training_data()
+    X, y, feature_ids, domain_order = _load_training_data()
     scaler = StandardScaler()
     X_scaled = scaler.fit_transform(X)
 
@@ -154,20 +174,17 @@ def train_and_validate_models(force: bool = False) -> dict[str, Any]:
         if name == "Gaussian RBF-Kernel SVM":
             primary_cm = cm.tolist()
 
-    # Fit primary RBF-Kernel SVM and auxiliary Random Forest (for transparent feature importances)
     rbf_svm = candidates["Gaussian RBF-Kernel SVM"]
     rbf_svm.fit(X_scaled, y)
 
     rf_model = candidates["Random Forest"]
     rf_model.fit(X_scaled, y)
 
-    # Compute standardized prototype centroids in feature space for RKHS distance evaluation
     prototypes: dict[str, list[float]] = {}
     for idx, tier in enumerate(RISK_TIERS):
         mask = y == idx
         prototypes[tier] = np.mean(X_scaled[mask], axis=0).tolist()
 
-    # Compute pairwise Hilbert Space distances among the 4 risk-tier centroids for governance view
     centroid_distances: dict[str, dict[str, float]] = {}
     for tier_a in RISK_TIERS:
         centroid_distances[tier_a] = {}
@@ -178,20 +195,29 @@ def train_and_validate_models(force: bool = False) -> dict[str, Any]:
                 hilbert_space_distance(vec_a, vec_b, gamma_rkhs), 4
             )
 
-    # Top predictive questions from Random Forest feature importances
     schema = load_questionnaire()
     q_lookup = {q["id"]: q for q in schema["questions"]}
+    dom_lookup = {f"DOM_{s['code']}": s for s in schema["subscales"]}
     importances = rf_model.feature_importances_
     top_indices = np.argsort(importances)[::-1][:10]
-    top_features = [
-        {
-            "id": feature_ids[i],
-            "subscale": q_lookup[feature_ids[i]]["subscale"],
-            "text": q_lookup[feature_ids[i]]["text"],
-            "importance": round(float(importances[i]) * 100.0, 2),
-        }
-        for i in top_indices
-    ]
+    top_features = []
+    for i in top_indices:
+        fid = feature_ids[i]
+        if fid in q_lookup:
+            sub_id = q_lookup[fid]["subscale"]
+            text = q_lookup[fid]["text"]
+        else:
+            dom = dom_lookup[fid]
+            sub_id = dom["short_name"]
+            text = f"Aggregate Domain {dom['code']} Score — {dom['name']}"
+        top_features.append(
+            {
+                "id": fid,
+                "subscale": sub_id,
+                "text": text,
+                "importance": round(float(importances[i]) * 100.0, 2),
+            }
+        )
 
     validation_report = {
         "dataset_size": int(X.shape[0]),
@@ -208,12 +234,14 @@ def train_and_validate_models(force: bool = False) -> dict[str, Any]:
 
     MODELS_DIR.mkdir(parents=True, exist_ok=True)
     bundle = {
+        "schema_version": schema.get("version", "2.0"),
         "scaler": scaler,
         "rbf_svm": rbf_svm,
         "rf_model": rf_model,
         "gamma_rkhs": gamma_rkhs,
         "prototypes": prototypes,
         "feature_ids": feature_ids,
+        "domain_order": domain_order,
         "feature_importances": importances.tolist(),
         "validation_report": validation_report,
     }
@@ -227,37 +255,43 @@ def train_and_validate_models(force: bool = False) -> dict[str, Any]:
 
 
 def load_model_bundle() -> dict[str, Any]:
-    """Load the cached ML & RKHS bundle, training automatically on first run if absent."""
+    """Load the cached ML & RKHS bundle, retraining automatically if schema version changed."""
     global _CACHED_BUNDLE
-    if _CACHED_BUNDLE is not None:
+    schema_version = load_questionnaire().get("version", "2.0")
+    if _CACHED_BUNDLE is not None and _CACHED_BUNDLE.get("schema_version") == schema_version:
         return _CACHED_BUNDLE
     if not MODEL_ARTIFACT_PATH.exists():
         return train_and_validate_models(force=True)
-    _CACHED_BUNDLE = joblib.load(MODEL_ARTIFACT_PATH)
+    loaded = joblib.load(MODEL_ARTIFACT_PATH)
+    if loaded.get("schema_version") != schema_version:
+        return train_and_validate_models(force=True)
+    _CACHED_BUNDLE = loaded
     return _CACHED_BUNDLE
 
 
 def get_validation_report() -> dict[str, Any]:
     """Return saved model validation metrics and Hilbert-space prototype separation report."""
-    if not VALIDATION_REPORT_PATH.exists():
-        bundle = train_and_validate_models(force=True)
-        return bundle["validation_report"]
+    load_model_bundle()
     with VALIDATION_REPORT_PATH.open("r", encoding="utf-8") as handle:
         return json.load(handle)
 
 
-def evaluate_kernel_and_ml(scored_vector: list[float]) -> dict[str, Any]:
-    """Evaluate Gaussian RBF kernel similarity, Hilbert Space distances, and ML risk probabilities."""
+def evaluate_kernel_and_ml(
+    scored_vector: list[float],
+    subscale_scores: dict[str, float],
+) -> dict[str, Any]:
+    """Evaluate Gaussian RBF similarity, Hilbert Space distances, and ML prediction using final scores."""
     bundle = load_model_bundle()
     scaler: StandardScaler = bundle["scaler"]
     rbf_svm: SVC = bundle["rbf_svm"]
     gamma: float = float(bundle["gamma_rkhs"])
     prototypes: dict[str, list[float]] = bundle["prototypes"]
+    domain_order: list[str] = bundle["domain_order"]
 
-    x_raw = np.asarray(scored_vector, dtype=float).reshape(1, -1)
+    combined = _build_combined_feature_vector(scored_vector, subscale_scores, domain_order)
+    x_raw = np.asarray(combined, dtype=float).reshape(1, -1)
     x_scaled = scaler.transform(x_raw)[0]
 
-    # Gaussian RBF Kernel similarities & RKHS Hilbert Space Distances to each tier centroid
     rbf_similarities: dict[str, float] = {}
     hilbert_distances: dict[str, float] = {}
 
@@ -270,7 +304,6 @@ def evaluate_kernel_and_ml(scored_vector: list[float]) -> dict[str, Any]:
 
     nearest_prototype = min(hilbert_distances, key=hilbert_distances.get)  # type: ignore[arg-type]
 
-    # Convert RBF kernel similarities into normalized proximity weights to compute Hilbert Risk Index
     sim_sum = sum(rbf_similarities.values())
     if sim_sum > 1e-9:
         hilbert_risk_score = sum(
@@ -280,7 +313,6 @@ def evaluate_kernel_and_ml(scored_vector: list[float]) -> dict[str, Any]:
         hilbert_risk_score = 50.0
     hilbert_risk_score = round(float(np.clip(hilbert_risk_score, 0.0, 100.0)), 2)
 
-    # Calibrated RBF-SVM probabilities
     probs = rbf_svm.predict_proba(x_scaled.reshape(1, -1))[0]
     class_probabilities = {
         RISK_TIERS[i]: round(float(probs[i]) * 100.0, 2) for i in range(len(RISK_TIERS))
@@ -291,9 +323,9 @@ def evaluate_kernel_and_ml(scored_vector: list[float]) -> dict[str, Any]:
     ml_risk_score = sum(float(probs[i]) * TIER_WEIGHTS[RISK_TIERS[i]] for i in range(len(RISK_TIERS)))
     ml_risk_score = round(float(np.clip(ml_risk_score, 0.0, 100.0)), 2)
 
-    # Item-level contribution score: positive standardized elevation * RF feature importance
-    importances = np.asarray(bundle["feature_importances"], dtype=float)
-    item_contributions = np.maximum(0.0, x_scaled) * importances
+    # Item-level contribution scores (first 48 features correspond to Q01..Q48)
+    importances = np.asarray(bundle["feature_importances"][: len(scored_vector)], dtype=float)
+    item_contributions = np.maximum(0.0, x_scaled[: len(scored_vector)]) * importances
 
     return {
         "ml_predicted_tier": ml_predicted_tier,

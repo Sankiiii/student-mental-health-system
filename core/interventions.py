@@ -1,4 +1,4 @@
-"""Layer 5: Tiered Intervention, Psychoeducation, Self-Help, and Referral Engine."""
+"""Layer 5: Tiered Intervention, Psychoeducation, Self-Help, and Referral Engine for Domains A-F."""
 
 from __future__ import annotations
 
@@ -10,63 +10,70 @@ def build_intervention_plan(
     subscale_scores: dict[str, float],
     safety_result: dict[str, Any],
 ) -> dict[str, Any]:
-    """Generate personalized, non-stigmatizing recommendations aligned with Layer 5."""
+    """Generate personalized, non-stigmatizing recommendations aligned with Domains A-F."""
     stress_release: list[dict[str, str]] = [
         {
             "title": "4-7-8 Paced Breathing (5 minutes)",
-            "detail": "Inhale for 4 seconds, hold for 7 seconds, exhale slowly for 8 seconds to lower acute nervous system tension before exams or sleep.",
+            "detail": "Inhale for 4 seconds, hold for 7 seconds, exhale slowly for 8 seconds to settle rapid heartbeat and nervous tension.",
         },
         {
             "title": "Guided Body-Scan Meditation (10 minutes)",
-            "detail": "Practice brief daily mindfulness focusing on posture and muscle release to interrupt repetitive worry and rumination.",
+            "detail": "Brief daily mindfulness to release muscle tension and interrupt repetitive worrying thoughts.",
         },
         {
-            "title": "Moderate Physical Activity (25-30 minutes, 4x/week)",
-            "detail": "Brisk campus walking, jogging, yoga, or sports—evidence shows regular movement buffers academic stress and low mood.",
+            "title": "Physical Workout & Movement (30 minutes, 4-5x/week)",
+            "detail": "Regular brisk walking, jogging, yoga, or campus sports—consistent movement strengthens both physical state and mood.",
         },
     ]
 
     psychoeducation: list[dict[str, str]] = [
         {
-            "title": "Understanding Sub-Threshold Stress",
-            "detail": "Feeling worn down before reaching a clinical diagnosis is common among university students; addressing strain early prevents burnout.",
+            "title": "Understanding Domain-Level Stress Signals",
+            "detail": "Moderate or High scores in sleep, anxiety, or academic distress are early signals—addressing them early prevents burnout.",
         },
         {
-            "title": "Separating Help-Seeking from Weakness",
-            "detail": "Seeking confidential counseling does not harm academic standing—research shows early support improves focus and semester completion.",
+            "title": "Confidential Help Without Stigma",
+            "detail": "Seeking campus counseling is confidential and separate from academic evaluation; early support improves semester focus.",
         },
     ]
 
     self_help: list[dict[str, str]] = [
         {
-            "title": "Structured Study-Rest Blocks",
-            "detail": "Break large assignments into 45-minute focus blocks with 10-minute screen-free breaks to reduce avoidance and fatigue.",
+            "title": "Structured Study & Assignment Blocks",
+            "detail": "Break coursework into 45-minute focus blocks with 10-minute screen-free breaks to protect concentration and attendance.",
         },
         {
-            "title": "Sleep & Meal Consistency Check",
-            "detail": "Keep a fixed wake time, reduce late-night phone scrolling 45 minutes before bed, and avoid skipping meals during exam weeks.",
+            "title": "Healthy Coping Over Avoidance",
+            "detail": "Replace late-night caffeine, smoking/vaping, or skipped meals with short recovery walks and scheduled rest.",
         },
     ]
 
-    # Targeted domain-specific additions
-    if subscale_scores.get("lifestyle_disruption", 0.0) >= 50.0:
+    # Targeted domain-specific additions when any domain reaches High / Very High (> 50%)
+    if subscale_scores.get("sleep_disorder", 0.0) > 50.0:
         self_help.insert(
             0,
             {
-                "title": "Sleep Hygiene & Balanced Eating Reset",
-                "detail": "Limit caffeine after 3 PM, schedule regular meals, and add 20 minutes of daylight walking to stabilize energy and mood.",
+                "title": "Domain B — Sleep Hygiene Reset",
+                "detail": "Keep a consistent wake time, avoid caffeine after 3 PM, and disconnect from screens 45 minutes before sleep.",
             },
         )
-    if subscale_scores.get("social_stigma", 0.0) >= 50.0:
+    if subscale_scores.get("social_connectedness", 0.0) > 50.0:
         psychoeducation.insert(
             0,
             {
-                "title": "Confidential Support Without Judgment",
-                "detail": "Campus counseling records are confidential and separate from academic transcripts. Talking with one trusted peer or counselor reduces isolation.",
+                "title": "Domain C — Rebuilding Campus Belonging",
+                "detail": "Reach out to one trusted classmate, mentor, or campus counselor—sharing pressure early reduces isolation and stigma.",
+            },
+        )
+    if subscale_scores.get("physical_wellbeing", 0.0) > 50.0:
+        stress_release.insert(
+            0,
+            {
+                "title": "Domain E — Somatic & Physical Well-Being Reset",
+                "detail": "Schedule at least 30 minutes of moderate physical activity beyond academic routine and check persistent physical pain with campus health services.",
             },
         )
 
-    # Tier-specific referral, human review, and urgent support actions
     if final_tier == "Urgent Safety Concern" or safety_result.get("highest_classification") == "CLASS_A_CRITICAL":
         referral_level = "Immediate Human Crisis Intervention"
         follow_up_days = 1
@@ -100,8 +107,8 @@ def build_intervention_plan(
         referral_level = "Priority Professional Referral & Human Review"
         follow_up_days = 7
         primary_action = (
-            "Your responses reflect sustained emotional or academic distress. We strongly recommend "
-            "scheduling a confidential one-on-one session with a campus counselor this week."
+            "Multiple domains reflect High or Very High strain. We strongly recommend scheduling "
+            "a confidential one-on-one session with a campus counselor this week."
         )
         urgent_contacts = [
             {
@@ -113,27 +120,27 @@ def build_intervention_plan(
         professional_referral = [
             "Book a confidential campus counseling intake within 3-5 days.",
             "Flagged for Counselor Dashboard human review and personalized care planning.",
-            "Re-assessment follow-up scheduled in 7 days to track progress.",
+            "Re-assessment follow-up scheduled in 7 days to track domain recovery.",
         ]
     elif final_tier == "Needs Further Assessment":
         referral_level = "Guided Self-Help & Early Check-In"
         follow_up_days = 14
         primary_action = (
-            "You are experiencing moderate/sub-threshold pressure. Starting structured stress-release "
-            "habits now and checking in with a peer mentor or counselor can prevent escalation."
+            "You are showing Moderate/sub-threshold strain in key well-being domains. Starting structured "
+            "stress-release habits now and checking in early can prevent escalation."
         )
         urgent_contacts = []
         professional_referral = [
             "Optional drop-in consultation at the University Student Wellness Cell.",
-            "Consider joining a campus stress-management or mindfulness group session.",
+            "Consider joining a campus mindfulness, sleep, or peer support workshop.",
             "Follow-up check-in scheduled in 14 days to monitor changes.",
         ]
     else:
         referral_level = "Preventive Self-Care & Periodic Monitoring"
         follow_up_days = 30
         primary_action = (
-            "Your screening indicates lower current concern. Continue protective habits—sleep, "
-            "movement, and social connection—and retake this check-in before exam periods."
+            "Your domain scores indicate lower current concern. Continue protective habits—rest, "
+            "exercise, and social connection—and retake this check-in before exam periods."
         )
         urgent_contacts = []
         professional_referral = [

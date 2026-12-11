@@ -1,4 +1,4 @@
-"""Layer 3d: Unified Explainability Module summarizing factors behind each assessment result."""
+"""Layer 3d: Unified Explainability Module summarizing domain classifications and AI prediction factors."""
 
 from __future__ import annotations
 
@@ -8,16 +8,8 @@ from core.mamdani_fuzzy import SUBSCALE_LABELS
 from core.questionnaire import load_questionnaire
 
 
-def _severity_label(score: float) -> str:
-    if score >= 70.0:
-        return "High"
-    if score >= 40.0:
-        return "Moderate"
-    return "Low"
-
-
 def build_explanation(
-    subscale_scores: dict[str, float],
+    domain_summary: list[dict[str, Any]],
     scored_vector: list[float],
     fuzzy_result: dict[str, Any],
     kernel_ml_result: dict[str, Any],
@@ -28,20 +20,27 @@ def build_explanation(
     schema = load_questionnaire()
     questions = schema["questions"]
 
-    # 1. Ranked subscale breakdown
-    subscale_breakdown = []
-    for sub_id, score in subscale_scores.items():
-        subscale_breakdown.append(
+    # 1. Ranked domain breakdown with exact Low / Moderate / High / Very High classification
+    subscale_breakdown = sorted(
+        [
             {
-                "id": sub_id,
-                "label": SUBSCALE_LABELS.get(sub_id, sub_id),
-                "score": score,
-                "level": _severity_label(score),
+                "id": d["id"],
+                "code": d["code"],
+                "label": d["short_name"],
+                "full_name": d["name"],
+                "raw_score": d["raw_score"],
+                "max_score": d["max_score"],
+                "score": d["percentage"],
+                "level": d["category"],
+                "reverse_count": d["reverse_count"],
             }
-        )
-    subscale_breakdown.sort(key=lambda item: item["score"], reverse=True)
+            for d in domain_summary
+        ],
+        key=lambda item: item["score"],
+        reverse=True,
+    )
 
-    # 2. Top individual contributing questionnaire factors
+    # 2. Top individual contributing statements (using reverse-scored distress orientation)
     item_contribs = kernel_ml_result.get("item_contributions", [0.0] * len(questions))
     ranked_items = []
     for idx, q in enumerate(questions):
@@ -54,13 +53,13 @@ def build_explanation(
                     "aligned_score": round(scored_vector[idx], 2),
                     "weight": round(float(item_contribs[idx]) * 100.0, 2),
                     "is_safety": bool(q["is_safety"]),
+                    "reverse": bool(q["reverse"]),
                 }
             )
     ranked_items.sort(key=lambda item: (item["is_safety"], item["weight"], item["aligned_score"]), reverse=True)
     top_factors = ranked_items[:6]
 
-    # 3. Plain-language summary tailored to the final tier
-    top_two_domains = [item["label"] for item in subscale_breakdown[:2]]
+    top_two = subscale_breakdown[:2]
     nearest_proto = kernel_ml_result["nearest_hilbert_prototype"]
     nearest_dist = kernel_ml_result["hilbert_distances"][nearest_proto]
 
@@ -71,20 +70,21 @@ def build_explanation(
         )
     elif final_tier == "High Concern":
         summary = (
-            f"Elevated scores in {top_two_domains[0]} and {top_two_domains[1]}—supported by both "
-            f"Mamdani fuzzy rules and RBF-kernel profile similarity (nearest Hilbert prototype: "
-            f"{nearest_proto}, distance {nearest_dist:.3f})—indicate a high level of current strain."
+            f"{top_two[0]['level']} scores in {top_two[0]['label']} ({top_two[0]['score']:.1f}%) and "
+            f"{top_two[1]['label']} ({top_two[1]['score']:.1f}%)—reinforced by Mamdani fuzzy rules and "
+            f"RBF-kernel profile alignment (nearest Hilbert prototype: {nearest_proto}, distance {nearest_dist:.3f})—"
+            "indicate a high level of current strain."
         )
     elif final_tier == "Needs Further Assessment":
         summary = (
-            f"Sub-threshold distress patterns were identified primarily in {top_two_domains[0]} "
-            f"and {top_two_domains[1]}. Early stress management and a follow-up review are recommended "
-            "before symptoms intensify."
+            f"Sub-threshold patterns were identified primarily in {top_two[0]['label']} ({top_two[0]['level']}) "
+            f"and {top_two[1]['label']} ({top_two[1]['level']}). Early stress management and a follow-up check-in "
+            "are recommended before symptoms intensify."
         )
     else:
         summary = (
-            "Overall distress indicators remain within a manageable range, with stable coping capacity. "
-            "Maintaining healthy routines and periodic self-check-ins is encouraged."
+            "All six well-being domains remain within manageable levels, supported by healthy protective factors. "
+            "Maintaining steady sleep, physical activity, and periodic self-check-ins is encouraged."
         )
 
     return {

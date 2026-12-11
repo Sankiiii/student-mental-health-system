@@ -26,10 +26,17 @@ RISK_TIERS = [
     "Urgent Safety Concern",
 ]
 
+DOMAIN_CATEGORIES = [
+    "Low",
+    "Moderate",
+    "High",
+    "Very High",
+]
+
 LIKERT_LABELS = {
     0: "Never",
     1: "Rarely",
-    2: "Sometimes",
+    2: "Occasionally",
     3: "Often",
-    4: "Almost Always",
+    4: "Always",
 }

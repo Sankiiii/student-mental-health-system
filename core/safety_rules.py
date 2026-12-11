@@ -9,20 +9,21 @@ def evaluate_safety_rules(
     safety_raw: dict[str, int],
     subscale_scores: dict[str, float],
 ) -> dict[str, Any]:
-    """Run urgent risk checks and classify safety rules deterministically.
+    """Run urgent risk checks across safety screening statements and classify rules deterministically.
 
-    Rule Classifications:
-    - CLASS_A_CRITICAL: Immediate self-harm/crisis risk -> forces Urgent Safety Concern + alert trigger.
-    - CLASS_B_HIGH_PRIORITY: Elevated passive ideation or hopelessness -> requires human counselor review
-      and enforces a minimum tier of High Concern.
-    - CLASS_C_MONITORING: Mild passive distress indicator -> logged for routine follow-up.
+    Safety statements (Domains D & F):
+    - Q31: Life feels not worth living
+    - Q32: Unable to keep self safe when overwhelmed by emotional pain
+    - Q47: Trapped in severe emotional distress with no healthy way to cope
+    - Q48: Immediate emotional crisis needing urgent support right now
     """
-    q45 = int(safety_raw.get("Q45", 0))  # life not worth living
-    q46 = int(safety_raw.get("Q46", 0))  # self-harm thoughts
-    q47 = int(safety_raw.get("Q47", 0))  # unable to stay safe
-    q48 = int(safety_raw.get("Q48", 0))  # acute crisis right now
-    safety_total = q45 + q46 + q47 + q48
-    depressive_mood = float(subscale_scores.get("depressive_mood", 0.0))
+    q31 = int(safety_raw.get("Q31", 0))
+    q32 = int(safety_raw.get("Q32", 0))
+    q47 = int(safety_raw.get("Q47", 0))
+    q48 = int(safety_raw.get("Q48", 0))
+    safety_vals = [int(v) for v in safety_raw.values()]
+    safety_total = sum(safety_vals)
+    depression_pct = float(subscale_scores.get("depression", 0.0))
 
     triggered_rules: list[dict[str, str]] = []
 
@@ -33,54 +34,47 @@ def evaluate_safety_rules(
                 "rule_id": "SR-A1",
                 "classification": "CLASS_A_CRITICAL",
                 "action": "Immediate Crisis Escalation",
-                "reason": "Student reported active acute emotional crisis requiring urgent help (Q48 >= 2).",
+                "reason": "Student indicated an immediate emotional crisis requiring urgent support (Q48 >= 2).",
             }
         )
-    if q47 >= 2:
+    if q32 >= 2:
         triggered_rules.append(
             {
                 "rule_id": "SR-A2",
                 "classification": "CLASS_A_CRITICAL",
                 "action": "Immediate Crisis Escalation",
-                "reason": "Student reported difficulty staying safe when overwhelmed (Q47 >= 2).",
+                "reason": "Student reported difficulty staying safe during emotional overwhelm (Q32 >= 2).",
             }
         )
-    if q46 >= 2:
+    if q31 >= 3 or q47 >= 3 or safety_total >= 5:
         triggered_rules.append(
             {
                 "rule_id": "SR-A3",
                 "classification": "CLASS_A_CRITICAL",
                 "action": "Immediate Crisis Escalation",
-                "reason": "Student reported recurrent self-harm thoughts (Q46 >= 2).",
-            }
-        )
-    if q45 >= 3 or safety_total >= 5:
-        triggered_rules.append(
-            {
-                "rule_id": "SR-A4",
-                "classification": "CLASS_A_CRITICAL",
-                "action": "Immediate Crisis Escalation",
-                "reason": "Elevated composite safety burden or frequent hopelessness about life (Q45 >= 3 or safety sum >= 5).",
+                "reason": "High composite safety burden or frequent hopelessness about life (Q31/Q47 >= 3 or safety sum >= 5).",
             }
         )
 
     # Class B — High Priority Counselor Review Rules
-    if not triggered_rules and (q45 == 2 or (max(q46, q47, q48) == 1 and depressive_mood >= 65.0)):
+    if not triggered_rules and (
+        q31 == 2 or q47 == 2 or (max(safety_vals, default=0) == 1 and depression_pct >= 62.5)
+    ):
         triggered_rules.append(
             {
                 "rule_id": "SR-B1",
                 "classification": "CLASS_B_HIGH_PRIORITY",
                 "action": "Priority Counselor Review",
-                "reason": "Passive safety indicator combined with elevated depressive mood requires human clinical review.",
+                "reason": "Elevated safety screening item paired with depressive distress requires prompt human clinical review.",
             }
         )
-    elif not triggered_rules and safety_total >= 2 and depressive_mood >= 55.0:
+    elif not triggered_rules and safety_total >= 2 and depression_pct >= 50.0:
         triggered_rules.append(
             {
                 "rule_id": "SR-B2",
                 "classification": "CLASS_B_HIGH_PRIORITY",
                 "action": "Priority Counselor Review",
-                "reason": "Multiple low-level safety responses with moderate-to-high depressive mood.",
+                "reason": "Multiple low-level safety indicators alongside High depression domain score.",
             }
         )
 
@@ -91,7 +85,7 @@ def evaluate_safety_rules(
                 "rule_id": "SR-C1",
                 "classification": "CLASS_C_MONITORING",
                 "action": "Scheduled Follow-up Check",
-                "reason": "Single rare safety response recorded; flagged for gentle follow-up check-in.",
+                "reason": "Single rare safety indicator recorded; scheduled for routine counselor monitoring.",
             }
         )
 

@@ -36,12 +36,12 @@
     var n = labels.length;
 
     var shortNames = {
-      "Academic Pressure": "Academic Pressure",
-      "Anxiety & Distress": "Anxiety & Distress",
-      "Depressive Mood": "Depressive Mood",
-      "Sleep & Lifestyle Disruption": "Sleep & Lifestyle",
-      "Social Isolation & Stigma": "Social & Stigma",
-      "Coping Deficit & Safety": "Coping & Safety"
+      "Stress & Anxiety": "A: Stress & Anxiety",
+      "Sleep Disorder": "B: Sleep Disorder",
+      "Social Connectedness": "C: Social Belonging",
+      "Depression": "D: Depression",
+      "Physical State": "E: Physical State",
+      "Areas of Distress": "F: Areas of Distress"
     };
 
     // Concentric reference polygons at 25, 50, 75, 100

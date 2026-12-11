@@ -11,12 +11,21 @@ Built in pure Python (Flask, NumPy, SciPy, scikit-learn, SQLite) with zero exter
 1. **Layer 1 — User Interface (`templates/`, `static/`)**
    - **Student Portal:** Account registration, informed consent, 48-question Likert screening matrix, visual Output Graphs, personalized intervention plan, and longitudinal score tracking.
    - **Counselor Dashboard:** Risk-prioritized triage queue, live Safety Rule Engine alert banner, detailed case explainability view, human review notes, and follow-up tracking.
-2. **Layer 2 — Secure Data Collection (`core/questionnaire.py`, `data/questionnaire_48.json`)**
-   - 48 structured items grouped into 6 subscales (Academic Pressure, Anxiety & Distress, Depressive Mood, Sleep/Eating/Lifestyle Disruption, Social Isolation & Stigma, Coping Resilience & Safety Screening).
-   - Enforces informed consent, range validation (0–4), mandatory safety screening items (Q45–Q48), and safe within-subscale mean imputation for isolated missing non-safety answers.
+2. **Layer 2 — Secure Data Collection & Scoring (`core/questionnaire.py`, `data/questionnaire_48.json`)**
+   - 48 declarative statements grouped into **6 Domains (A–F)**:
+     - **Domain A:** Stress & Anxiety (Emotional Status)
+     - **Domain B:** Sleep Disorder (Resting & Sleep Nature)
+     - **Domain C:** Social Connectedness & Belonging
+     - **Domain D:** Depression
+     - **Domain E:** Current Physical State (Physical Well-Being)
+     - **Domain F:** Areas of Distress & Academic Impact
+   - **Uniform 0–4 Scoring Scale:** `Never = 0`, `Rarely = 1`, `Occasionally = 2`, `Often = 3`, `Always = 4`.
+   - **Automatic Reverse Scoring:** Positive statements (9 items across Domains A–F) are automatically reverse-scored using `4 - raw_score`.
+   - **Domain-Wise Classification:** Each domain's final score (0–100%) is classified into **Low (0–25%)**, **Moderate (25–50%)**, **High (50–75%)**, or **Very High (75–100%)**, and passed along with the reverse-scored item vector into the AI engines.
+   - Enforces informed consent, mandatory safety screening statements, and safe within-domain mean imputation for isolated missing non-safety answers.
 3. **Layer 3 — Assessment & AI Engine (`core/`)**
-   - **Mamdani Fuzzy Inference System (`core/mamdani_fuzzy.py`):** Uses Gaussian membership functions for *Low / Moderate / High* subscale fuzzification, a 24-rule interpretable `IF-THEN` rule base with automated structural & coverage validation, `min/max` Mamdani implication, and centroid defuzzification.
-   - **Gaussian RBF Kernel & Hilbert Space Distance + ML (`core/kernel_hilbert.py`):** Computes Gaussian Radial Basis Function kernel similarity $K(x, y) = \exp(-\gamma \|x - y\|^2)$ and Reproducing Kernel Hilbert Space (RKHS) distance $d_{\mathcal{H}}(x, y) = \sqrt{2(1 - K(x, y))}$ between each student's response vector and the four risk-tier centroids, paired with a 5-fold cross-validated **RBF-Kernel SVM** (benchmarked against Random Forest and Logistic Regression).
+   - **Mamdani Fuzzy Inference System (`core/mamdani_fuzzy.py`):** Uses 4 Gaussian membership functions (*Low / Moderate / High / Very High*) per domain, a 26-rule interpretable `IF-THEN` rule base with automated structural & coverage validation, `min/max` Mamdani implication, and centroid defuzzification.
+   - **Gaussian RBF Kernel & Hilbert Space Distance + ML (`core/kernel_hilbert.py`):** Combines the 48 reverse-scored items with the 6 final domain scores (54 features) to compute Gaussian Radial Basis Function kernel similarity $K(x, y) = \exp(-\gamma \|x - y\|^2)$ and Reproducing Kernel Hilbert Space (RKHS) distance $d_{\mathcal{H}}(x, y) = \sqrt{2(1 - K(x, y))}$ to each risk-tier centroid, paired with a 5-fold cross-validated **RBF-Kernel SVM** (benchmarked against Random Forest and Logistic Regression).
    - **Deterministic Safety Rule Engine (`core/safety_rules.py`):** Classifies urgent risk checks into `CLASS_A_CRITICAL`, `CLASS_B_HIGH_PRIORITY`, and `CLASS_C_MONITORING` with a strict upward safety override and automated alert trigger.
    - **Explainability Module (`core/explainability.py`):** Reports fired Mamdani rules, ranked subscale profiles, Hilbert Space distances, and top elevated questionnaire items.
 4. **Layer 4 — Risk Stratification & Decision Support (`core/assessment_engine.py`)**

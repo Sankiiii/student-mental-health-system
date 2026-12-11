@@ -1,4 +1,4 @@
-"""Layer 2: 48-question intake loader, validation, missing-answer handling, and subscale scoring."""
+"""Layer 2: 0-4 uniform scoring, reverse scoring for positive statements, and domain-wise Low/Moderate/High/Very High classification."""
 
 from __future__ import annotations
 
@@ -10,30 +10,52 @@ from typing import Any
 from config import QUESTIONNAIRE_PATH
 
 
+def classify_domain_score(percentage: float) -> str:
+    """Classify a 0-100 domain percentage into Low, Moderate, High, or Very High."""
+    if percentage <= 25.0:
+        return "Low"
+    if percentage <= 50.0:
+        return "Moderate"
+    if percentage <= 75.0:
+        return "High"
+    return "Very High"
+
+
 @dataclass
 class ProcessedQuestionnaire:
-    """Validated and scored output for a single 48-question submission."""
+    """Validated, reverse-scored, and domain-classified output for a 48-statement submission."""
 
     raw_answers: dict[str, int | None]
     cleaned_answers: dict[str, float]
     scored_vector: list[float]
     subscale_scores: dict[str, float]
-    coping_deficit_score: float
+    domain_summary: list[dict[str, Any]]
+    domain_categories: dict[str, str]
+    reverse_scored_items: list[str]
     safety_raw: dict[str, int]
     missing_count: int
     imputed_items: list[str]
+    total_raw_score: float
+    max_possible_score: int
     total_distress_index: float
+    overall_category: str
 
 
 @lru_cache(maxsize=1)
 def load_questionnaire() -> dict[str, Any]:
-    """Load and cache the 48-question schema from JSON."""
+    """Load and cache the 48-statement schema (Domains A-F) from JSON."""
     with QUESTIONNAIRE_PATH.open("r", encoding="utf-8") as handle:
         return json.load(handle)
 
 
+def get_domain_labels() -> dict[str, str]:
+    """Return mapping of domain_id -> concise domain label."""
+    schema = load_questionnaire()
+    return {s["id"]: s.get("short_name", s["name"]) for s in schema["subscales"]}
+
+
 def get_questions_by_subscale() -> list[dict[str, Any]]:
-    """Return subscales grouped with their ordered questions for form rendering."""
+    """Return Domains A-F grouped with their ordered statements for form rendering."""
     schema = load_questionnaire()
     grouped: list[dict[str, Any]] = []
     for sub in schema["subscales"]:
@@ -41,7 +63,9 @@ def get_questions_by_subscale() -> list[dict[str, Any]]:
         grouped.append(
             {
                 "id": sub["id"],
+                "code": sub.get("code", ""),
                 "name": sub["name"],
+                "short_name": sub.get("short_name", sub["name"]),
                 "description": sub["description"],
                 "questions": items,
             }
@@ -50,13 +74,14 @@ def get_questions_by_subscale() -> list[dict[str, Any]]:
 
 
 def validate_and_score_responses(raw_input: dict[str, Any]) -> ProcessedQuestionnaire:
-    """Validate 48-question responses, handle missing values, and compute 0-100 subscales.
+    """Validate 0-4 responses, apply reverse scoring (4 - raw) on positive statements, and classify domains.
 
-    Rules:
-    - All 4 urgent safety items (Q45-Q48) are mandatory and cannot be imputed.
-    - Non-safety subscales allow up to 25% missing items (at most 2 per 8-item block,
-      or 1 for the 4-item coping block), imputed using the student's own subscale mean.
-    - Values must lie in the 0..4 Likert scale.
+    Scoring scale:
+        Never = 0, Rarely = 1, Occasionally = 2, Often = 3, Always = 4
+    Reverse scoring (positive statements):
+        adjusted_score = 4 - raw_score
+    Domain classification (0-100%):
+        0-25% = Low, >25-50% = Moderate, >50-75% = High, >75-100% = Very High
     """
     schema = load_questionnaire()
     questions = schema["questions"]
@@ -73,7 +98,7 @@ def validate_and_score_responses(raw_input: dict[str, Any]) -> ProcessedQuestion
             raw_answers[q_id] = None
             if q["is_safety"]:
                 errors.append(
-                    f"Safety screening item {q_id} is required and cannot be left blank."
+                    f"Safety screening statement {q_id} is mandatory and cannot be left blank."
                 )
             continue
 
@@ -92,29 +117,26 @@ def validate_and_score_responses(raw_input: dict[str, Any]) -> ProcessedQuestion
     if errors:
         raise ValueError(" ".join(errors))
 
-    # Group non-safety questions for per-subscale missing-answer validation and mean imputation
-    subscale_groups: dict[str, list[dict[str, Any]]] = {}
+    # Group non-safety statements per domain for missing-answer validation and safe mean imputation
+    domain_non_safety: dict[str, list[dict[str, Any]]] = {}
     for q in questions:
-        if q["is_safety"]:
-            continue
-        subscale_groups.setdefault(q["subscale"], []).append(q)
+        if not q["is_safety"]:
+            domain_non_safety.setdefault(q["subscale"], []).append(q)
 
     cleaned_answers: dict[str, float] = {}
     imputed_items: list[str] = []
 
-    for sub_id, items in subscale_groups.items():
-        observed = [raw_answers[q["id"]] for q in items if raw_answers[q["id"]] is not None]
+    for dom_id, items in domain_non_safety.items():
         missing = [q["id"] for q in items if raw_answers[q["id"]] is None]
-
         max_allowed_missing = max(1, int(len(items) * 0.25))
         if len(missing) > max_allowed_missing:
-            sub_name = next(s["name"] for s in schema["subscales"] if s["id"] == sub_id)
+            dom_name = next(s["name"] for s in schema["subscales"] if s["id"] == dom_id)
             raise ValueError(
-                f"Too many unanswered items in '{sub_name}' ({len(missing)} missing). "
-                f"Please answer at least {len(items) - max_allowed_missing} of {len(items)} questions."
+                f"Too many unanswered items in '{dom_name}' ({len(missing)} missing). "
+                f"Please answer at least {len(items) - max_allowed_missing} of {len(items)} items."
             )
 
-        # Compute mean in aligned (distress) orientation before imputing
+        # Compute aligned distress mean among answered items in this domain before imputing
         aligned_observed: list[float] = []
         for q in items:
             raw_val = raw_answers[q["id"]]
@@ -122,13 +144,13 @@ def validate_and_score_responses(raw_input: dict[str, Any]) -> ProcessedQuestion
                 aligned = (scale_max - raw_val) if q["reverse"] else float(raw_val)
                 aligned_observed.append(aligned)
 
-        sub_mean_aligned = sum(aligned_observed) / len(aligned_observed) if aligned_observed else 0.0
+        dom_mean_aligned = sum(aligned_observed) / len(aligned_observed) if aligned_observed else 0.0
 
         for q in items:
             q_id = q["id"]
             raw_val = raw_answers[q_id]
             if raw_val is None:
-                imputed_raw = (scale_max - sub_mean_aligned) if q["reverse"] else sub_mean_aligned
+                imputed_raw = (scale_max - dom_mean_aligned) if q["reverse"] else dom_mean_aligned
                 cleaned_answers[q_id] = round(imputed_raw, 2)
                 imputed_items.append(q_id)
             else:
@@ -141,40 +163,72 @@ def validate_and_score_responses(raw_input: dict[str, Any]) -> ProcessedQuestion
             cleaned_answers[q["id"]] = float(val)
             safety_raw[q["id"]] = val
 
-    # Build aligned 48-item vector (0..4 where higher = higher risk/distress) and 0..100 subscales
+    # Apply reverse scoring (4 - raw) to positive statements and compute domain-wise totals & categories
     scored_vector: list[float] = []
-    subscale_buckets: dict[str, list[float]] = {s["id"]: [] for s in schema["subscales"]}
-    coping_only_scores: list[float] = []
+    reverse_scored_items: list[str] = []
+    domain_buckets: dict[str, list[float]] = {s["id"]: [] for s in schema["subscales"]}
+    domain_rev_counts: dict[str, int] = {s["id"]: 0 for s in schema["subscales"]}
 
     for q in questions:
         q_id = q["id"]
-        val = cleaned_answers[q_id]
-        aligned = (scale_max - val) if q["reverse"] else val
-        scored_vector.append(round(aligned, 3))
-        subscale_buckets[q["subscale"]].append(aligned)
-        if q["subscale"] == "coping_safety" and not q["is_safety"]:
-            coping_only_scores.append(aligned)
+        raw_val = cleaned_answers[q_id]
+        if q["reverse"]:
+            adjusted = float(scale_max) - raw_val
+            reverse_scored_items.append(q_id)
+            domain_rev_counts[q["subscale"]] += 1
+        else:
+            adjusted = raw_val
+
+        scored_vector.append(round(adjusted, 3))
+        domain_buckets[q["subscale"]].append(adjusted)
 
     subscale_scores: dict[str, float] = {}
-    for sub_id, vals in subscale_buckets.items():
-        pct = (sum(vals) / (len(vals) * scale_max)) * 100.0
-        subscale_scores[sub_id] = round(pct, 2)
+    domain_categories: dict[str, str] = {}
+    domain_summary: list[dict[str, Any]] = []
 
-    coping_deficit_score = round(
-        (sum(coping_only_scores) / (len(coping_only_scores) * scale_max)) * 100.0, 2
-    )
-    total_distress_index = round(
-        (sum(scored_vector) / (len(scored_vector) * scale_max)) * 100.0, 2
-    )
+    for sub in schema["subscales"]:
+        dom_id = sub["id"]
+        vals = domain_buckets[dom_id]
+        raw_sum = round(sum(vals), 2)
+        max_dom = len(vals) * scale_max
+        pct = round((raw_sum / max_dom) * 100.0, 2) if max_dom else 0.0
+        cat = classify_domain_score(pct)
+
+        subscale_scores[dom_id] = pct
+        domain_categories[dom_id] = cat
+        domain_summary.append(
+            {
+                "id": dom_id,
+                "code": sub.get("code", ""),
+                "name": sub["name"],
+                "short_name": sub.get("short_name", sub["name"]),
+                "item_count": len(vals),
+                "raw_score": raw_sum,
+                "max_score": max_dom,
+                "percentage": pct,
+                "category": cat,
+                "reverse_count": domain_rev_counts[dom_id],
+            }
+        )
+
+    total_raw_score = round(sum(scored_vector), 2)
+    max_possible_score = len(scored_vector) * scale_max
+    total_distress_index = round((total_raw_score / max_possible_score) * 100.0, 2)
+    overall_category = classify_domain_score(total_distress_index)
 
     return ProcessedQuestionnaire(
         raw_answers=raw_answers,
         cleaned_answers=cleaned_answers,
         scored_vector=scored_vector,
         subscale_scores=subscale_scores,
-        coping_deficit_score=coping_deficit_score,
+        domain_summary=domain_summary,
+        domain_categories=domain_categories,
+        reverse_scored_items=reverse_scored_items,
         safety_raw=safety_raw,
         missing_count=len(imputed_items),
         imputed_items=imputed_items,
+        total_raw_score=total_raw_score,
+        max_possible_score=max_possible_score,
         total_distress_index=total_distress_index,
+        overall_category=overall_category,
     )

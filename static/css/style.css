@@ -544,6 +544,10 @@ tbody tr:hover {
   background-color: var(--teal);
 }
 
+.meter-fill.very-high {
+  background-color: #991b1b;
+}
+
 .meter-fill.high {
   background-color: #c2410c;
 }

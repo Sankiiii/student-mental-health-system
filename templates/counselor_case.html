@@ -52,12 +52,41 @@
 
 <div class="grid-2">
   <div class="card">
-    <h2>Layer 4 Output Graph — Subscale Profile</h2>
+    <h2>Layer 4 Output Graph — Domain-Wise Classification (A–F)</h2>
     <div id="case-radar" class="chart-container"></div>
+    <div class="table-wrap" style="margin-top: 0.75rem;">
+      <table style="font-size: 0.84rem;">
+        <thead>
+          <tr>
+            <th>Domain</th>
+            <th>Raw Score</th>
+            <th>Score (%)</th>
+            <th>Rev. Items</th>
+            <th>Category</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for d in res.domain_summary %}
+            {% set cat_badge = 'badge-urgent' if d.category == 'Very High' else ('badge-high' if d.category == 'High' else ('badge-needs' if d.category == 'Moderate' else 'badge-lower')) %}
+            <tr>
+              <td><strong>{{ d.code }}: {{ d.short_name }}</strong></td>
+              <td>{{ "%.1f"|format(d.raw_score) }} / {{ d.max_score }}</td>
+              <td>{{ "%.1f"|format(d.percentage) }}%</td>
+              <td>{{ d.reverse_count }}</td>
+              <td><span class="badge {{ cat_badge }}">{{ d.category }}</span></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
   </div>
   <div class="card">
     <h2>Mamdani Fuzzy Output &amp; Centroid Defuzzification</h2>
     <div id="case-fuzzy" class="chart-container"></div>
+    <p style="font-size: 0.84rem; color: var(--muted); margin-top: 0.75rem;">
+      Total Reverse-Adjusted Score: <strong>{{ "%.1f"|format(res.total_raw_score) }} / {{ res.max_possible_score }}</strong> ({{ "%.1f"|format(res.total_distress_index) }}%, Overall Category: <strong>{{ res.overall_category }}</strong>).<br />
+      Positive statements reverse-scored (4 &minus; raw): <code>{{ res.reverse_scored_items | join(', ') }}</code>.
+    </p>
   </div>
 </div>
 

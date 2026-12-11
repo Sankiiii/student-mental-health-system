@@ -1,4 +1,4 @@
-"""Layer 3a: Mamdani Fuzzy Inference System with Gaussian membership functions and rule validation."""
+"""Layer 3a: Mamdani Fuzzy Inference System (4-level Low/Moderate/High/Very High Gaussian MFs across Domains A-F)."""
 
 from __future__ import annotations
 
@@ -19,37 +19,38 @@ class FuzzyRule:
     rationale: str
 
 
-# Gaussian parameters (center, sigma) on a 0..100 normalized subscale domain
+# Four Gaussian membership functions aligned with Low (0-25), Moderate (25-50), High (50-75), Very High (75-100)
 INPUT_MF_PARAMS: dict[str, tuple[float, float]] = {
-    "Low": (15.0, 18.0),
-    "Moderate": (50.0, 16.0),
-    "High": (85.0, 18.0),
+    "Low": (12.5, 14.0),
+    "Moderate": (37.5, 14.0),
+    "High": (62.5, 14.0),
+    "Very High": (87.5, 14.0),
 }
 
-# Gaussian parameters (center, sigma) on the 0..100 output risk universe
+# Gaussian output membership functions on the 0..100 risk universe
 OUTPUT_MF_PARAMS: dict[str, tuple[float, float]] = {
-    "Lower Concern": (16.0, 11.0),
-    "Needs Further Assessment": (43.0, 11.5),
-    "High Concern": (71.0, 11.5),
+    "Lower Concern": (15.0, 11.0),
+    "Needs Further Assessment": (42.0, 11.5),
+    "High Concern": (70.0, 11.5),
     "Urgent Safety Concern": (93.0, 7.5),
 }
 
 VALID_INPUT_SUBSCALES = (
-    "academic_stress",
-    "anxiety_distress",
-    "depressive_mood",
-    "lifestyle_disruption",
-    "social_stigma",
-    "coping_safety",
+    "stress_anxiety",
+    "sleep_disorder",
+    "social_connectedness",
+    "depression",
+    "physical_wellbeing",
+    "areas_of_distress",
 )
 
 SUBSCALE_LABELS = {
-    "academic_stress": "Academic Pressure",
-    "anxiety_distress": "Anxiety & Distress",
-    "depressive_mood": "Depressive Mood",
-    "lifestyle_disruption": "Sleep & Lifestyle Disruption",
-    "social_stigma": "Social Isolation & Stigma",
-    "coping_safety": "Coping Deficit & Safety",
+    "stress_anxiety": "Stress & Anxiety",
+    "sleep_disorder": "Sleep Disorder",
+    "social_connectedness": "Social Connectedness",
+    "depression": "Depression",
+    "physical_wellbeing": "Physical State",
+    "areas_of_distress": "Areas of Distress",
 }
 
 
@@ -59,197 +60,199 @@ def gaussian_mf(x: np.ndarray | float, center: float, sigma: float) -> np.ndarra
 
 
 def generate_rule_base() -> list[FuzzyRule]:
-    """Generate the structured Mamdani IF-THEN rule base across all six subscales."""
+    """Generate the structured 26-rule Mamdani IF-THEN rule base across Domains A-F."""
     return [
-        # Urgent / acute combinations
+        # Urgent Safety Concern rules
         FuzzyRule(
             "R01",
-            (("coping_safety", "High"), ("depressive_mood", "High")),
+            (("depression", "Very High"), ("areas_of_distress", "Very High")),
             "AND",
             "Urgent Safety Concern",
-            "Severe depressive mood combined with acute coping/safety vulnerability.",
+            "Very high depression paired with very high academic/emotional crisis distress.",
         ),
         FuzzyRule(
             "R02",
-            (("coping_safety", "High"), ("anxiety_distress", "High")),
+            (("depression", "Very High"), ("social_connectedness", "Very High")),
             "AND",
             "Urgent Safety Concern",
-            "Severe anxiety distress with critically depleted coping or safety flags.",
+            "Very high depressive burden combined with severe social isolation and low support.",
         ),
         FuzzyRule(
             "R03",
-            (("coping_safety", "High"), ("social_stigma", "High")),
+            (("depression", "Very High"), ("stress_anxiety", "Very High")),
             "AND",
             "Urgent Safety Concern",
-            "High safety/coping strain paired with strong social isolation.",
+            "Co-occurring very high depression and very high emotional stress/anxiety.",
         ),
-        # High concern combinations
         FuzzyRule(
             "R04",
-            (("depressive_mood", "High"), ("anxiety_distress", "High")),
+            (("areas_of_distress", "Very High"), ("stress_anxiety", "Very High"), ("sleep_disorder", "Very High")),
             "AND",
-            "High Concern",
-            "Co-occurring high depressive mood and high anxiety symptoms.",
+            "Urgent Safety Concern",
+            "Severe multi-domain breakdown across distress, anxiety, and sleep.",
         ),
+        # High Concern rules
         FuzzyRule(
             "R05",
-            (("academic_stress", "High"), ("depressive_mood", "High")),
+            (("depression", "Very High"),),
             "AND",
             "High Concern",
-            "Severe academic burnout reinforcing depressive mood.",
+            "Very high depressive domain score requires prompt clinical counseling review.",
         ),
         FuzzyRule(
             "R06",
-            (("academic_stress", "High"), ("anxiety_distress", "High")),
+            (("stress_anxiety", "High"), ("depression", "High")),
             "AND",
             "High Concern",
-            "High academic pressure driving sustained anxiety and tension.",
+            "Co-occurring high stress/anxiety and high depressive symptoms.",
         ),
         FuzzyRule(
             "R07",
-            (("depressive_mood", "High"), ("lifestyle_disruption", "High")),
+            (("areas_of_distress", "High"), ("depression", "High")),
             "AND",
             "High Concern",
-            "Depressive mood compounded by severe sleep, eating, and physical-activity disruption.",
+            "High academic/functional distress reinforcing depressive mood.",
         ),
         FuzzyRule(
             "R08",
-            (("depressive_mood", "High"), ("social_stigma", "High")),
+            (("stress_anxiety", "High"), ("sleep_disorder", "High")),
             "AND",
             "High Concern",
-            "High depressive distress with high isolation and barriers to help-seeking.",
+            "High emotional stress coupled with marked sleep disorder.",
         ),
         FuzzyRule(
             "R09",
-            (("anxiety_distress", "High"), ("lifestyle_disruption", "High")),
+            (("depression", "High"), ("physical_wellbeing", "High")),
             "AND",
             "High Concern",
-            "Persistent anxiety coupled with disrupted sleep and lifestyle habits.",
+            "High depressive mood compounded by poor physical well-being and somatic symptoms.",
         ),
         FuzzyRule(
             "R10",
-            (("academic_stress", "High"), ("coping_safety", "Moderate"), ("social_stigma", "High")),
+            (("depression", "High"), ("social_connectedness", "High")),
             "AND",
             "High Concern",
-            "High academic strain without adequate social support or coping buffer.",
+            "High depressive symptoms with strong social isolation and stigma barriers.",
         ),
         FuzzyRule(
             "R11",
-            (("depressive_mood", "High"),),
+            (("areas_of_distress", "Very High"), ("stress_anxiety", "High")),
             "AND",
             "High Concern",
-            "Elevated depressive mood alone warrants structured clinical assessment.",
+            "Very high academic/trauma distress paired with high emotional tension.",
         ),
         FuzzyRule(
             "R12",
-            (("coping_safety", "High"),),
+            (("sleep_disorder", "Very High"), ("physical_wellbeing", "High")),
             "AND",
             "High Concern",
-            "High coping deficit or safety burden requires timely counselor review.",
+            "Severe sleep disruption accompanied by physical exhaustion and somatic strain.",
         ),
-        # Sub-threshold / "Needs Further Assessment" combinations
         FuzzyRule(
             "R13",
-            (("academic_stress", "High"), ("lifestyle_disruption", "Moderate")),
+            (("stress_anxiety", "Very High"),),
             "AND",
-            "Needs Further Assessment",
-            "High academic pressure beginning to disrupt sleep and daily habits.",
+            "High Concern",
+            "Very high stress and anxiety alone warrants structured counselor support.",
         ),
         FuzzyRule(
             "R14",
-            (("academic_stress", "Moderate"), ("anxiety_distress", "Moderate")),
+            (("areas_of_distress", "High"), ("sleep_disorder", "High"), ("physical_wellbeing", "High")),
             "AND",
-            "Needs Further Assessment",
-            "Sub-threshold academic stress and moderate anxiety warrant early intervention.",
+            "High Concern",
+            "High academic distress combined with poor sleep and physical strain.",
         ),
+        # Needs Further Assessment (sub-threshold / moderate-to-emerging high) rules
         FuzzyRule(
             "R15",
-            (("depressive_mood", "Moderate"), ("lifestyle_disruption", "Moderate")),
+            (("stress_anxiety", "Moderate"), ("areas_of_distress", "Moderate")),
             "AND",
             "Needs Further Assessment",
-            "Moderate low mood paired with irregular sleep/eating patterns.",
+            "Moderate emotional stress and emerging academic distress warrant early intervention.",
         ),
         FuzzyRule(
             "R16",
-            (("anxiety_distress", "Moderate"), ("social_stigma", "Moderate")),
+            (("stress_anxiety", "High"), ("depression", "Moderate")),
             "AND",
             "Needs Further Assessment",
-            "Moderate emotional distress with reluctance to reach out for support.",
+            "High stress beginning to spill into moderate depressive symptoms.",
         ),
         FuzzyRule(
             "R17",
-            (("lifestyle_disruption", "High"), ("academic_stress", "Moderate")),
+            (("sleep_disorder", "Moderate"), ("physical_wellbeing", "Moderate")),
             "AND",
             "Needs Further Assessment",
-            "Marked sleep/lifestyle disruption under ongoing academic demands.",
+            "Moderate sleep and physical well-being disruption affecting campus functioning.",
         ),
         FuzzyRule(
             "R18",
-            (("social_stigma", "High"), ("depressive_mood", "Moderate")),
+            (("depression", "Moderate"), ("social_connectedness", "Moderate")),
             "AND",
             "Needs Further Assessment",
-            "Strong isolation and stigma barriers alongside emerging mood symptoms.",
+            "Moderate low mood paired with reduced peer connectedness.",
         ),
         FuzzyRule(
             "R19",
-            (("coping_safety", "Moderate"), ("anxiety_distress", "Moderate")),
+            (("sleep_disorder", "High"), ("stress_anxiety", "Moderate")),
             "AND",
             "Needs Further Assessment",
-            "Reduced coping flexibility during moderate anxiety.",
+            "Marked sleep disturbance under moderate emotional pressure.",
         ),
         FuzzyRule(
             "R20",
-            (("academic_stress", "Moderate"), ("depressive_mood", "Moderate")),
+            (("areas_of_distress", "High"), ("depression", "Moderate")),
             "AND",
             "Needs Further Assessment",
-            "Co-occurring moderate academic pressure and emerging low mood.",
+            "High academic/distress impact alongside emerging low mood.",
         ),
-        # Lower concern combinations
         FuzzyRule(
             "R21",
-            (
-                ("academic_stress", "Low"),
-                ("anxiety_distress", "Low"),
-                ("depressive_mood", "Low"),
-            ),
+            (("physical_wellbeing", "High"), ("stress_anxiety", "Moderate")),
             "AND",
-            "Lower Concern",
-            "Low core academic, anxiety, and depressive distress indicators.",
+            "Needs Further Assessment",
+            "Somatic symptoms and reduced physical activity under moderate stress.",
         ),
         FuzzyRule(
             "R22",
-            (
-                ("depressive_mood", "Low"),
-                ("lifestyle_disruption", "Low"),
-                ("coping_safety", "Low"),
-            ),
+            (("social_connectedness", "High"), ("stress_anxiety", "Moderate")),
             "AND",
-            "Lower Concern",
-            "Healthy lifestyle stability and intact coping resilience.",
+            "Needs Further Assessment",
+            "High social disconnection/stigma with moderate anxiety requires outreach.",
         ),
+        # Lower Concern rules
         FuzzyRule(
             "R23",
-            (
-                ("anxiety_distress", "Low"),
-                ("social_stigma", "Low"),
-                ("coping_safety", "Low"),
-            ),
+            (("stress_anxiety", "Low"), ("depression", "Low"), ("areas_of_distress", "Low")),
             "AND",
             "Lower Concern",
-            "Low anxiety with supportive social connections and steady coping.",
+            "Low emotional stress, low depressive indicators, and stable academic functioning.",
         ),
         FuzzyRule(
             "R24",
-            (("academic_stress", "Moderate"), ("depressive_mood", "Low"), ("anxiety_distress", "Low")),
+            (("sleep_disorder", "Low"), ("physical_wellbeing", "Low"), ("depression", "Low")),
             "AND",
             "Lower Concern",
-            "Manageable semester stress without broader emotional impairment.",
+            "Healthy sleep nature, active physical state, and stable mood.",
+        ),
+        FuzzyRule(
+            "R25",
+            (("social_connectedness", "Low"), ("stress_anxiety", "Low"), ("sleep_disorder", "Low")),
+            "AND",
+            "Lower Concern",
+            "Strong social belonging with low anxiety and regular rest.",
+        ),
+        FuzzyRule(
+            "R26",
+            (("areas_of_distress", "Moderate"), ("depression", "Low"), ("stress_anxiety", "Low")),
+            "AND",
+            "Lower Concern",
+            "Routine semester workload without emotional or depressive impairment.",
         ),
     ]
 
 
 def validate_rule_base(rules: list[FuzzyRule] | None = None) -> dict[str, Any]:
-    """Validate structural integrity, consistency, and input-space coverage of fuzzy rules."""
+    """Validate structural integrity, non-contradiction, and input-space coverage of fuzzy rules."""
     rule_list = rules if rules is not None else generate_rule_base()
     issues: list[str] = []
     seen_antecedents: dict[tuple[str, tuple[tuple[str, str], ...]], str] = {}
@@ -261,29 +264,28 @@ def validate_rule_base(rules: list[FuzzyRule] | None = None) -> dict[str, Any]:
             issues.append(f"{rule.rule_id}: unsupported operator '{rule.operator}'.")
         for sub, term in rule.conditions:
             if sub not in VALID_INPUT_SUBSCALES:
-                issues.append(f"{rule.rule_id}: unknown subscale '{sub}'.")
+                issues.append(f"{rule.rule_id}: unknown domain '{sub}'.")
             if term not in INPUT_MF_PARAMS:
-                issues.append(f"{rule.rule_id}: unknown term '{term}'.")
+                issues.append(f"{rule.rule_id}: unknown linguistic term '{term}'.")
 
         signature = (rule.operator, tuple(sorted(rule.conditions)))
         if signature in seen_antecedents and seen_antecedents[signature] != rule.consequent:
             issues.append(f"{rule.rule_id}: contradictory rule signature detected.")
         seen_antecedents[signature] = rule.consequent
 
-    # Coverage check across representative points spanning low, sub-threshold, high, and severe profiles
-    probe_levels = [10.0, 35.0, 55.0, 80.0, 95.0]
+    probe_levels = [12.0, 38.0, 62.0, 88.0]
     covered = 0
     total_probes = 0
-    for acad in probe_levels:
-        for mood in probe_levels:
-            for anx in (15.0, 50.0, 85.0):
+    for stress in probe_levels:
+        for dep in probe_levels:
+            for dist in probe_levels:
                 sample = {
-                    "academic_stress": acad,
-                    "anxiety_distress": anx,
-                    "depressive_mood": mood,
-                    "lifestyle_disruption": (acad + mood) / 2.0,
-                    "social_stigma": (anx + mood) / 2.0,
-                    "coping_safety": max(10.0, mood * 0.85),
+                    "stress_anxiety": stress,
+                    "sleep_disorder": (stress + dist) / 2.0,
+                    "social_connectedness": (dep + stress) / 2.0,
+                    "depression": dep,
+                    "physical_wellbeing": (stress + dep) / 2.0,
+                    "areas_of_distress": dist,
                 }
                 strengths = [_rule_firing_strength(r, _fuzzify(sample)) for r in rule_list]
                 if max(strengths) >= 0.10:
@@ -331,7 +333,7 @@ def _format_rule_text(rule: FuzzyRule) -> str:
 
 
 def evaluate_mamdani_fuzzy(subscale_scores: dict[str, float]) -> dict[str, Any]:
-    """Run complete Mamdani fuzzification, rule inference, aggregation, and centroid defuzzification."""
+    """Run Mamdani fuzzification, rule inference, aggregation, and centroid defuzzification."""
     rules = generate_rule_base()
     memberships = _fuzzify(subscale_scores)
 
@@ -378,7 +380,6 @@ def evaluate_mamdani_fuzzy(subscale_scores: dict[str, float]) -> dict[str, Any]:
 
     fired_rules.sort(key=lambda item: item["strength"], reverse=True)
 
-    # Downsample aggregated output membership curve to 51 points for frontend plotting
     sample_idx = np.linspace(0, len(universe) - 1, 51, dtype=int)
     output_curve = [
         {"x": round(float(universe[i]), 1), "mu": round(float(aggregated[i]), 3)}
