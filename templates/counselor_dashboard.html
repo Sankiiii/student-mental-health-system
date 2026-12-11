@@ -78,19 +78,18 @@
   </div>
 
   <div class="table-wrap">
-    <table>
+    <table style="font-size: 0.85rem;">
       <thead>
         <tr>
-          <th>Case ID</th>
+          <th>ID</th>
           <th>Student</th>
-          <th>Dept / Sem</th>
           <th>Submitted</th>
-          <th>Composite</th>
+          <th>Score</th>
           <th>Fuzzy / ML</th>
-          <th>Stratified Tier</th>
-          <th>Safety Rule</th>
-          <th>Review Status</th>
-          <th>Details</th>
+          <th>Risk Tier</th>
+          <th>Safety Class</th>
+          <th>Status</th>
+          <th>Action</th>
         </tr>
       </thead>
       <tbody>
@@ -99,18 +98,17 @@
           {% set bc = 'badge-urgent' if t == 'Urgent Safety Concern' else ('badge-high' if t == 'High Concern' else ('badge-needs' if t == 'Needs Further Assessment' else 'badge-lower')) %}
           <tr>
             <td>#{{ row.id }}</td>
-            <td><strong>{{ row.full_name }}</strong><br /><span style="font-size: 0.8rem; color: var(--muted);">{{ row.username }}</span></td>
-            <td>{{ row.department }} / S{{ row.semester }}</td>
-            <td style="font-size: 0.84rem;">{{ row.submitted_at }}</td>
+            <td><strong>{{ row.full_name }}</strong><br /><span style="font-size: 0.78rem; color: var(--muted);">{{ row.department }} &middot; Sem {{ row.semester }}</span></td>
+            <td style="font-size: 0.8rem; white-space: nowrap;">{{ row.submitted_at[:16] }}</td>
             <td><strong>{{ "%.1f"|format(row.composite_score) }}</strong></td>
-            <td style="font-size: 0.85rem;">{{ "%.1f"|format(row.fuzzy_score) }} / {{ "%.1f"|format(row.ml_risk_score) }}</td>
+            <td style="font-size: 0.82rem; white-space: nowrap;">{{ "%.1f"|format(row.fuzzy_score) }} / {{ "%.1f"|format(row.ml_risk_score) }}</td>
             <td><span class="badge {{ bc }}">{{ t }}</span></td>
             <td><span class="badge {% if row.safety_class == 'CLASS_A_CRITICAL' %}badge-urgent{% elif row.safety_class == 'CLASS_B_HIGH_PRIORITY' %}badge-high{% else %}badge-neutral{% endif %}">{{ row.safety_class }}</span></td>
             <td><span class="badge badge-neutral">{{ row.review_status }}</span></td>
             <td><a href="{{ url_for('counselor_case', assessment_id=row.id) }}" class="btn btn-primary btn-sm">Inspect</a></td>
           </tr>
         {% else %}
-          <tr><td colspan="10" style="text-align: center; color: var(--muted);">No screening records match this filter.</td></tr>
+          <tr><td colspan="9" style="text-align: center; color: var(--muted);">No screening records match this filter.</td></tr>
         {% endfor %}
       </tbody>
     </table>

@@ -53,6 +53,8 @@ student-mental-health-system/
 │   ├── questionnaire_48.json   # Editable 48-question survey definition
 │   ├── generate_dataset.py     # Reproducible 600-student dataset generator
 │   └── student_survey_600.csv  # Training & validation survey dataset
+├── docs/
+│   └── screenshots/            # Desktop screenshots of all 11 application views
 ├── static/
 │   ├── css/style.css           # Clean institutional stylesheet
 │   └── js/charts.js            # Offline SVG charts (Radar, Fuzzy curve, Hilbert bars, Trend)
@@ -122,6 +124,52 @@ pip install -r requirements.txt
 python app.py
 ```
 Open your browser and visit: **http://127.0.0.1:5000**
+
+*(Note for macOS users: if macOS AirPlay Receiver uses port 5000, run with `SMHS_PORT=5050 ./run_mac_linux.sh` and open **http://127.0.0.1:5050**.)*
+
+---
+
+## Application Screenshots (All Pages)
+
+### 1. Public Overview & Authentication
+**Overview Page (`/`)** — 6-layer architecture summary, validated Mamdani rule count, RBF-SVM cross-validated AUC, and demo credentials:
+![Overview Page](docs/screenshots/01_overview.png)
+
+**Sign In (`/login`)** — Shared role-based authentication for students and campus counselors:
+![Sign In Page](docs/screenshots/02_login.png)
+
+**Student Registration (`/register`)** — Confidential account creation with department and semester details:
+![Student Registration Page](docs/screenshots/03_register.png)
+
+---
+
+### 2. Student Portal (Layers 1, 2, 4 & 5)
+**Longitudinal Screening History (`/student/history`)** — Tracks composite distress changes across multiple check-ins over the semester:
+![Student History](docs/screenshots/04_student_history.png)
+
+**Layer 2 — Informed Consent & Confidentiality Notice (`/student/consent`)** — Required disclosure before opening the 48-question screening:
+![Informed Consent](docs/screenshots/05_student_consent.png)
+
+**Layer 2 — 48-Question Likert Screening Matrix (`/student/assessment`)** — Six research subscales with sticky progress bar and missing-answer handling:
+![48-Question Assessment](docs/screenshots/06_student_assessment.png)
+
+**Layers 4 & 5 — Screening Summary, Output Graphs & Support Plan (`/student/result/1`)** — Six-subscale radar chart, Mamdani fuzzy centroid defuzzification curve, explainability factors, and personalized stress-release/psychoeducation plan:
+![Student Screening Result](docs/screenshots/07_student_result.png)
+
+**Urgent Safety Concern Escalation View (`/student/result/4`)** — Immediate 24/7 crisis support banner (Tele-MANAS, KIRAN, Campus Wellness Desk) triggered by the Safety Rule Engine:
+![Urgent Safety Concern Result](docs/screenshots/08_student_urgent_result.png)
+
+---
+
+### 3. Counselor Dashboard & Governance (Layers 1, 3, 5 & 6)
+**Counselor Triage Dashboard (`/counselor/dashboard`)** — Active Safety Rule Engine alerts pinned at top, risk-tier KPIs, and prioritized triage queue:
+![Counselor Triage Dashboard](docs/screenshots/09_counselor_dashboard.png)
+
+**Detailed Case Review (`/counselor/case/4`)** — Subscale radar chart, Mamdani fuzzy output curve, Gaussian RBF Kernel & Hilbert Space distance ($d_{\mathcal{H}}$) table and chart, fired Mamdani rules, human review notes, and follow-up scheduler:
+![Counselor Case Review](docs/screenshots/10_counselor_case_review.png)
+
+**Layer 6 — Monitoring, Model Validation & Governance (`/counselor/governance`)** — Mamdani rule validation status, 5-fold CV classifier benchmarks, RBF-SVM confusion matrix, pairwise Hilbert Space centroid separation matrix, top predictive features, and immutable audit logs:
+![Governance and Model Validation](docs/screenshots/11_governance_validation.png)
 
 ---
 

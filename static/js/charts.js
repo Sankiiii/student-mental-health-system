@@ -30,10 +30,19 @@
     if (!container || !labels || !labels.length) return;
     container.innerHTML = "";
 
-    var w = 440, h = 320;
-    var cx = w / 2, cy = h / 2 + 4, r = 104;
+    var w = 520, h = 335;
+    var cx = w / 2, cy = h / 2 + 4, r = 96;
     var svg = createSvg(w, h);
     var n = labels.length;
+
+    var shortNames = {
+      "Academic Pressure": "Academic Pressure",
+      "Anxiety & Distress": "Anxiety & Distress",
+      "Depressive Mood": "Depressive Mood",
+      "Sleep & Lifestyle Disruption": "Sleep & Lifestyle",
+      "Social Isolation & Stigma": "Social & Stigma",
+      "Coping Deficit & Safety": "Coping & Safety"
+    };
 
     // Concentric reference polygons at 25, 50, 75, 100
     [25, 50, 75, 100].forEach(function (level) {
@@ -68,11 +77,10 @@
       var y2 = cy + r * Math.sin(angle);
       svg.appendChild(el("line", { x1: cx, y1: cy, x2: x2, y2: y2, stroke: "#cbd5e1", "stroke-width": "0.9" }));
 
-      var lx = cx + (r + 22) * Math.cos(angle);
-      var ly = cy + (r + 22) * Math.sin(angle);
+      var lx = cx + (r + 18) * Math.cos(angle);
+      var ly = cy + (r + 18) * Math.sin(angle);
       var anchor = Math.cos(angle) > 0.25 ? "start" : Math.cos(angle) < -0.25 ? "end" : "middle";
-      var shortLabel = labels[i].replace(" & ", " / ");
-      if (shortLabel.length > 22) shortLabel = shortLabel.slice(0, 20) + "...";
+      var shortLabel = shortNames[labels[i]] || labels[i];
 
       svg.appendChild(
         el("text", {
@@ -129,8 +137,8 @@
     if (!container || !curvePoints || !curvePoints.length) return;
     container.innerHTML = "";
 
-    var w = 480, h = 235;
-    var padL = 44, padR = 18, padT = 22, padB = 38;
+    var w = 480, h = 250;
+    var padL = 44, padR = 18, padT = 32, padB = 38;
     var pw = w - padL - padR;
     var ph = h - padT - padB;
     var svg = createSvg(w, h);
@@ -149,7 +157,7 @@
       svg.appendChild(
         el("text", {
           x: x + bw / 2,
-          y: padT + 12,
+          y: padT + 14,
           fill: "#64748b",
           "font-size": "9.5",
           "text-anchor": "middle",
@@ -207,8 +215,8 @@
     );
     svg.appendChild(
       el("text", {
-        x: Math.min(padL + pw - 50, Math.max(padL + 50, cx)),
-        y: padT - 6,
+        x: Math.min(padL + pw - 55, Math.max(padL + 55, cx)),
+        y: padT - 10,
         fill: "#991b1b",
         "font-size": "10.5",
         "font-weight": "700",
@@ -290,8 +298,8 @@
     if (!container || !points || !points.length) return;
     container.innerHTML = "";
 
-    var w = 560, h = 210;
-    var padL = 42, padR = 24, padT = 22, padB = 34;
+    var w = 600, h = 215;
+    var padL = 48, padR = 56, padT = 26, padB = 36;
     var pw = w - padL - padR, ph = h - padT - padB;
     var svg = createSvg(w, h);
 
