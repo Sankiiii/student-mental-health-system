@@ -138,7 +138,9 @@ Open your browser and visit: **http://127.0.0.1:5000**
 
 ---
 
-## Application Screenshots (All Pages)
+## Full Walkthrough Video & Application Screenshots
+
+- **Full Module-by-Module Walkthrough Video (1440x900, H.264 MP4, ~2 min):** [`docs/Campus_MindCare_Walkthrough.mp4`](docs/Campus_MindCare_Walkthrough.mp4)
 
 ### 1. Public Overview & Authentication
 **Overview Page (`/`)** — 6-layer architecture summary, validated Mamdani rule count, RBF-SVM cross-validated AUC, and demo credentials:
