@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+{% block title %}Monitoring &amp; Governance — Campus MindCare{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Layer 6 — Monitoring, Model Validation &amp; Governance</h1>
+    <p>Quantitative validation of Mamdani Fuzzy rules, Gaussian RBF-Kernel SVM &amp; Hilbert Space separation, campus trends, and audit logs.</p>
+  </div>
+  <div>
+    <a href="{{ url_for('counselor_dashboard') }}" class="btn btn-secondary">Back to Triage Queue</a>
+  </div>
+</div>
+
+<div class="grid-4" style="margin-bottom: 1.25rem;">
+  <div class="stat-box low">
+    <div class="stat-label">Fuzzy Rule Validation</div>
+    <div class="stat-value">{{ "PASSED" if rule_val.valid else "CHECK" }}</div>
+    <div class="stat-sub">{{ rule_val.total_rules }} rules &middot; {{ rule_val.coverage_percent }}% coverage</div>
+  </div>
+  <div class="stat-box">
+    <div class="stat-label">Training Cohort Size</div>
+    <div class="stat-value">{{ report.dataset_size }}</div>
+    <div class="stat-sub">{{ report.num_features }} features &middot; {{ report.cv_folds }}-fold CV</div>
+  </div>
+  <div class="stat-box">
+    <div class="stat-label">RKHS Kernel Gamma</div>
+    <div class="stat-value">{{ report.rbf_gamma_rkhs }}</div>
+    <div class="stat-sub">Median heuristic Gaussian RBF</div>
+  </div>
+  <div class="stat-box">
+    <div class="stat-label">Logged Follow-Ups</div>
+    <div class="stat-value">{{ gov.total_follow_ups }}</div>
+    <div class="stat-sub">{{ gov.total_students }} registered student(s)</div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h2>Validated ML Model Benchmarks ({{ report.cv_folds }}-Fold Stratified CV)</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Classifier</th>
+            <th>Accuracy</th>
+            <th>Macro-F1</th>
+            <th>ROC-AUC (OvR)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for b in report.benchmarks %}
+            <tr>
+              <td><strong>{{ b.model }}</strong>{% if b.model == report.primary_model %} <span class="badge badge-lower">Primary</span>{% endif %}</td>
+              <td>{{ b.accuracy }}%</td>
+              <td>{{ b.macro_f1 }}%</td>
+              <td>{{ b.roc_auc }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <h3>RBF-SVM Confusion Matrix (Rows = Actual, Cols = Predicted)</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Actual \ Predicted</th>
+            {% for tier in report.risk_tiers %}
+              <th style="font-size: 0.74rem;">{{ tier.split(' ')[0] }}</th>
+            {% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for row_vals in report.confusion_matrix %}
+            <tr>
+              <td><strong>{{ report.risk_tiers[loop.index0] }}</strong></td>
+              {% for cell in row_vals %}
+                <td>{{ cell }}</td>
+              {% endfor %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Pairwise Hilbert Space Centroid Separation d<sub>H</sub>(&mu;<sub>i</sub>, &mu;<sub>j</sub>)</h2>
+    <p style="font-size: 0.88rem; color: var(--muted); margin-top: 0;">
+      Distance between risk-tier centroids in Reproducing Kernel Hilbert Space (range 0 to &radic;2 &approx; 1.4142). Larger off-diagonal values indicate stronger non-linear tier separation.
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Risk Tier</th>
+            {% for t in report.risk_tiers %}
+              <th style="font-size: 0.74rem;">{{ t.split(' ')[0] }}</th>
+            {% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for t_row in report.risk_tiers %}
+            <tr>
+              <td><strong>{{ t_row }}</strong></td>
+              {% for t_col in report.risk_tiers %}
+                <td>{{ "%.4f"|format(report.centroid_hilbert_distances[t_row][t_col]) }}</td>
+              {% endfor %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Department-Level Screening Summary</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Department</th>
+            <th>Screenings</th>
+            <th>Mean Composite Score</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for d in gov.department_stats %}
+            <tr>
+              <td><strong>{{ d.department }}</strong></td>
+              <td>{{ d.total }}</td>
+              <td>{{ d.avg_score }} / 100</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="3" style="color: var(--muted);">No data recorded yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Top Predictive Questionnaire Items (Random Forest Feature Importance)</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Item</th>
+          <th>Subscale</th>
+          <th>Statement</th>
+          <th>Importance</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for f in report.top_features %}
+          <tr>
+            <td><code>{{ f.id }}</code></td>
+            <td>{{ f.subscale }}</td>
+            <td>{{ f.text }}</td>
+            <td><strong>{{ f.importance }}%</strong></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Governance Audit Log (Latest 40 Events)</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Timestamp</th>
+          <th>Actor</th>
+          <th>Role</th>
+          <th>Action</th>
+          <th>Target</th>
+          <th>Details</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in gov.audit_logs %}
+          <tr>
+            <td style="white-space: nowrap; font-size: 0.83rem;">{{ log.timestamp }}</td>
+            <td><code>{{ log.actor_username }}</code></td>
+            <td><span class="badge badge-neutral">{{ log.actor_role }}</span></td>
+            <td><strong>{{ log.action }}</strong></td>
+            <td>{{ log.target_type }} #{{ log.target_id }}</td>
+            <td style="font-size: 0.85rem;">{{ log.details }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

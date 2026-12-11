@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+{% block title %}Case Review #{{ record.id }} — Campus MindCare{% endblock %}
+
+{% block content %}
+{% set res = record.result %}
+{% set tier = record.final_tier %}
+{% set bc = 'badge-urgent' if tier == 'Urgent Safety Concern' else ('badge-high' if tier == 'High Concern' else ('badge-needs' if tier == 'Needs Further Assessment' else 'badge-lower')) %}
+
+<div class="page-header">
+  <div>
+    <h1>Case Review #{{ record.id }} — {{ record.full_name }}</h1>
+    <p>Username: <code>{{ record.username }}</code> &middot; {{ record.department }} (Semester {{ record.semester }}) &middot; Submitted {{ record.submitted_at }}</p>
+  </div>
+  <div>
+    <a href="{{ url_for('counselor_dashboard') }}" class="btn btn-secondary">Back to Triage Queue</a>
+  </div>
+</div>
+
+{% if res.safety.triggered_rules %}
+  <div class="crisis-banner">
+    <h3>Safety Rule Engine Classification: {{ res.safety.highest_classification }}</h3>
+    <ul class="info-list" style="margin-bottom: 0;">
+      {% for sr in res.safety.triggered_rules %}
+        <li><strong>{{ sr.rule_id }} ({{ sr.action }}):</strong> {{ sr.reason }}</li>
+      {% endfor %}
+    </ul>
+  </div>
+{% endif %}
+
+<div class="grid-4" style="margin-bottom: 1.25rem;">
+  <div class="stat-box">
+    <div class="stat-label">Final Risk Tier</div>
+    <div style="margin-top: 0.35rem;"><span class="badge {{ bc }}">{{ tier }}</span></div>
+    <div class="stat-sub">Composite: {{ "%.1f"|format(record.composite_score) }} / 100</div>
+  </div>
+  <div class="stat-box">
+    <div class="stat-label">Mamdani Fuzzy Score</div>
+    <div class="stat-value">{{ "%.1f"|format(record.fuzzy_score) }}</div>
+    <div class="stat-sub">Fuzzy tier: {{ res.fuzzy.fuzzy_tier }}</div>
+  </div>
+  <div class="stat-box">
+    <div class="stat-label">RBF-SVM ML Risk</div>
+    <div class="stat-value">{{ "%.1f"|format(record.ml_risk_score) }}</div>
+    <div class="stat-sub">Predicted: {{ res.kernel_ml.ml_predicted_tier }}</div>
+  </div>
+  <div class="stat-box">
+    <div class="stat-label">Hilbert Space Proximity</div>
+    <div class="stat-value">{{ "%.1f"|format(record.hilbert_risk_score) }}</div>
+    <div class="stat-sub">Nearest: {{ res.kernel_ml.nearest_hilbert_prototype }}</div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h2>Layer 4 Output Graph — Subscale Profile</h2>
+    <div id="case-radar" class="chart-container"></div>
+  </div>
+  <div class="card">
+    <h2>Mamdani Fuzzy Output &amp; Centroid Defuzzification</h2>
+    <div id="case-fuzzy" class="chart-container"></div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h2>Gaussian RBF Kernel &amp; Hilbert Space Distance (RKHS)</h2>
+    <p style="font-size: 0.88rem; color: var(--muted); margin-top: 0;">
+      Lower Hilbert distance d<sub>H</sub>(x, &mu;<sub>c</sub>) = &radic;(2(1 &minus; K(x, &mu;<sub>c</sub>))) indicates closer alignment to that risk prototype (&gamma; = {{ res.kernel_ml.rbf_gamma }}).
+    </p>
+    <div id="case-hilbert" class="chart-container" style="min-height: 175px;"></div>
+    <div class="table-wrap" style="margin-top: 0.75rem;">
+      <table>
+        <thead>
+          <tr>
+            <th>Risk Prototype</th>
+            <th>RBF Kernel K(x, &mu;)</th>
+            <th>Hilbert Distance d<sub>H</sub></th>
+            <th>ML Probability</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for t in risk_tiers %}
+            <tr>
+              <td><strong>{{ t }}</strong></td>
+              <td>{{ "%.4f"|format(res.kernel_ml.rbf_similarities[t]) }}</td>
+              <td>{{ "%.4f"|format(res.kernel_ml.hilbert_distances[t]) }}</td>
+              <td>{{ "%.1f"|format(res.kernel_ml.class_probabilities[t]) }}%</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Fired Mamdani Fuzzy Rules &amp; Top Item Factors</h2>
+    <div class="table-wrap" style="margin-bottom: 1rem;">
+      <table>
+        <thead>
+          <tr>
+            <th>Rule</th>
+            <th>Strength</th>
+            <th>Activated Statement</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in res.fuzzy.fired_rules[:6] %}
+            <tr>
+              <td><code>{{ r.rule_id }}</code></td>
+              <td><strong>{{ "%.2f"|format(r.strength) }}</strong></td>
+              <td style="font-size: 0.85rem;">{{ r.statement }}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="3" style="color: var(--muted);">No rules crossed the display threshold.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <h3>Top Elevated Questionnaire Items</h3>
+    <ul class="info-list" style="font-size: 0.86rem;">
+      {% for f in res.explanation.top_factors %}
+        <li><strong>{{ f.id }} ({{ f.subscale }}, score {{ f.aligned_score }}/4):</strong> {{ f.text }}</li>
+      {% else %}
+        <li style="color: var(--muted);">No items scored at elevated levels.</li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h2>Layer 5 — Human Review &amp; Alert Resolution</h2>
+    <form method="post" action="{{ url_for('counselor_case', assessment_id=record.id) }}">
+      <input type="hidden" name="action_type" value="review" />
+      <div class="form-group">
+        <label for="review_status">Case Status</label>
+        <select id="review_status" name="review_status" class="form-control">
+          {% for st in ['Pending Review', 'Reviewed', 'Follow-Up Scheduled', 'Referred to Clinical Care', 'Resolved'] %}
+            <option value="{{ st }}" {% if record.review_status == st %}selected{% endif %}>{{ st }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="counselor_notes">Counselor Clinical / Support Notes</label>
+        <textarea id="counselor_notes" name="counselor_notes" rows="4" class="form-control" placeholder="Record clinical observations, referral actions, or guidance shared with the student...">{{ record.counselor_notes }}</textarea>
+      </div>
+      {% if record.trigger_alert %}
+        <div class="form-group" style="display: flex; align-items: center; gap: 0.5rem;">
+          <input type="checkbox" id="resolve_alerts" name="resolve_alerts" value="yes" />
+          <label for="resolve_alerts" style="margin: 0; font-weight: 500;">Mark linked active Safety Alert as Resolved</label>
+        </div>
+      {% endif %}
+      <button type="submit" class="btn btn-primary">Save Counselor Review</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>Layer 6 — Follow-Up &amp; Outcome Tracking</h2>
+    <form method="post" action="{{ url_for('counselor_case', assessment_id=record.id) }}" style="margin-bottom: 1rem;">
+      <input type="hidden" name="action_type" value="follow_up" />
+      <div class="grid-2">
+        <div class="form-group">
+          <label for="scheduled_date">Follow-Up Date</label>
+          <input type="date" id="scheduled_date" name="scheduled_date" class="form-control" value="{{ default_fu_date }}" required />
+        </div>
+        <div class="form-group">
+          <label for="follow_up_status">Status</label>
+          <select id="follow_up_status" name="follow_up_status" class="form-control">
+            <option value="Scheduled">Scheduled</option>
+            <option value="Completed">Completed</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="outcome_notes">Follow-Up Plan / Outcome Notes</label>
+        <textarea id="outcome_notes" name="outcome_notes" rows="2" class="form-control" placeholder="e.g., Check sleep routine adherence and anxiety reduction in 7 days."></textarea>
+      </div>
+      <button type="submit" class="btn btn-secondary">Add Follow-Up Entry</button>
+    </form>
+
+    <h3>Recorded Follow-Ups ({{ follow_ups|length }})</h3>
+    {% if follow_ups %}
+      <ul class="info-list" style="font-size: 0.88rem;">
+        {% for fu in follow_ups %}
+          <li>
+            <strong>{{ fu.scheduled_date }}</strong>
+            <span class="badge badge-neutral">{{ fu.status }}</span>
+            by {{ fu.counselor_username }}<br />
+            <span style="color: var(--muted);">{{ fu.outcome_notes or 'No notes provided.' }}</span>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p style="font-size: 0.88rem; color: var(--muted);">No follow-ups logged yet for this assessment.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    var graph = {{ record.result.output_graph | tojson }};
+    window.renderRadarChart("case-radar", graph.subscale_labels, graph.subscale_values);
+    window.renderFuzzyCurve("case-fuzzy", graph.fuzzy_output_curve, graph.fuzzy_centroid);
+
+    var hilbertEntries = Object.keys(graph.hilbert_distances).map(function (k) {
+      return { label: k, value: graph.hilbert_distances[k] };
+    });
+    window.renderHorizontalBars("case-hilbert", hilbertEntries, { maxVal: 1.45, highlightMin: true, decimals: 4 });
+  })();
+</script>
+{% endblock %}

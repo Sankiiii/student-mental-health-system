@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% block title %}Screening Result #{{ record.id }} — Campus MindCare{% endblock %}
+
+{% block content %}
+{% set res = record.result %}
+{% set tier = record.final_tier %}
+{% set badge_class = 'badge-urgent' if tier == 'Urgent Safety Concern' else ('badge-high' if tier == 'High Concern' else ('badge-needs' if tier == 'Needs Further Assessment' else 'badge-lower')) %}
+
+<div class="page-header">
+  <div>
+    <h1>Screening Summary &amp; Support Plan</h1>
+    <p>Assessment #{{ record.id }} &middot; Submitted {{ record.submitted_at }} &middot; {{ record.department }} (Semester {{ record.semester }})</p>
+  </div>
+  <div>
+    <a href="{{ url_for('student_history') }}" class="btn btn-secondary">All My Screenings</a>
+    <a href="{{ url_for('student_assessment') }}" class="btn btn-primary">New Check-In</a>
+  </div>
+</div>
+
+{% if tier == 'Urgent Safety Concern' or res.interventions.urgent_contacts %}
+  <div class="crisis-banner">
+    <h2>{% if tier == 'Urgent Safety Concern' %}Immediate Crisis Support Recommended{% else %}24/7 Support Contacts Available{% endif %}</h2>
+    <p style="margin: 0.25rem 0 0.75rem;">{{ res.interventions.primary_action }}</p>
+    <div class="grid-3">
+      {% for contact in res.interventions.urgent_contacts %}
+        <div style="background: #ffffff; border: 1px solid #fca5a5; border-radius: 5px; padding: 0.75rem;">
+          <strong style="color: #991b1b;">{{ contact.name }}</strong><br />
+          <div style="font-weight: 700; margin: 0.2rem 0;">{{ contact.contact }}</div>
+          <div style="font-size: 0.84rem; color: var(--muted);">{{ contact.note }}</div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+{% endif %}
+
+<div class="grid-4" style="margin-bottom: 1.25rem;">
+  <div class="stat-box {% if tier == 'Urgent Safety Concern' %}urgent{% elif tier == 'High Concern' %}high{% elif tier == 'Needs Further Assessment' %}moderate{% else %}low{% endif %}">
+    <div class="stat-label">Stratified Risk Tier</div>
+    <div style="margin-top: 0.4rem;"><span class="badge {{ badge_class }}" style="font-size: 0.92rem;">{{ tier }}</span></div>
+    <div class="stat-sub" style="margin-top: 0.35rem;">{{ res.interventions.referral_level }}</div>
+  </div>
+  <div class="stat-box">
+    <div class="stat-label">Composite Risk Index</div>
+    <div class="stat-value">{{ "%.1f"|format(record.composite_score) }} / 100</div>
+    <div class="stat-sub">Weighted Fuzzy + ML + Hilbert</div>
+  </div>
+  <div class="stat-box">
+    <div class="stat-label">Mamdani Fuzzy Score</div>
+    <div class="stat-value">{{ "%.1f"|format(record.fuzzy_score) }}</div>
+    <div class="stat-sub">{{ res.fuzzy.total_rules_fired }} rule(s) activated</div>
+  </div>
+  <div class="stat-box">
+    <div class="stat-label">Suggested Follow-Up</div>
+    <div class="stat-value">{{ res.interventions.follow_up_days }} day(s)</div>
+    <div class="stat-sub">Status: {{ record.review_status }}</div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h2>Layer 4 Output Graph — Six-Subscale Profile</h2>
+    <div id="radar-chart" class="chart-container"></div>
+    <div style="margin-top: 0.75rem;">
+      {% for item in res.explanation.subscale_breakdown %}
+        <div class="meter-row">
+          <div class="meter-head">
+            <span><strong>{{ item.label }}</strong> ({{ item.level }})</span>
+            <span>{{ "%.1f"|format(item.score) }} / 100</span>
+          </div>
+          <div class="meter-track">
+            <div class="meter-fill {{ item.level|lower }}" style="width: {{ item.score }}%;"></div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Layer 3 Explainability — Factors Behind Your Result</h2>
+    <p>{{ res.explanation.summary }}</p>
+
+    <h3>Mamdani Fuzzy Defuzzification Curve</h3>
+    <div id="fuzzy-curve" class="chart-container" style="min-height: 215px;"></div>
+
+    <h3>Key Contributing Factors</h3>
+    {% if res.explanation.top_factors %}
+      <ul class="info-list" style="font-size: 0.9rem;">
+        {% for f in res.explanation.top_factors[:4] %}
+          <li><strong>{{ f.subscale }} ({{ f.id }}):</strong> {{ f.text }}</li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p style="color: var(--muted); font-size: 0.9rem;">No individual items reached elevated distress levels.</p>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card">
+  <h2>Layer 5 — Personalized Support, Stress Release &amp; Referral Plan</h2>
+  <p style="margin-top: 0;"><strong>Recommended Next Step:</strong> {{ res.interventions.primary_action }}</p>
+
+  <div class="grid-3">
+    <div>
+      <h3>Stress Release, Meditation &amp; Exercise</h3>
+      <ul class="info-list" style="font-size: 0.9rem;">
+        {% for item in res.interventions.stress_release %}
+          <li><strong>{{ item.title }}:</strong> {{ item.detail }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+    <div>
+      <h3>Psychoeducation &amp; Self-Help</h3>
+      <ul class="info-list" style="font-size: 0.9rem;">
+        {% for item in res.interventions.psychoeducation %}
+          <li><strong>{{ item.title }}:</strong> {{ item.detail }}</li>
+        {% endfor %}
+        {% for item in res.interventions.self_help %}
+          <li><strong>{{ item.title }}:</strong> {{ item.detail }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+    <div>
+      <h3>Referral &amp; Human Review Path</h3>
+      <ul class="info-list" style="font-size: 0.9rem;">
+        {% for item in res.interventions.professional_referral %}
+          <li>{{ item }}</li>
+        {% endfor %}
+      </ul>
+      {% if record.counselor_notes %}
+        <div class="alert alert-info" style="margin-top: 0.75rem; font-size: 0.88rem;">
+          <strong>Counselor Note ({{ record.reviewed_by }}):</strong><br />
+          {{ record.counselor_notes }}
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    var graph = {{ record.result.output_graph | tojson }};
+    window.renderRadarChart("radar-chart", graph.subscale_labels, graph.subscale_values);
+    window.renderFuzzyCurve("fuzzy-curve", graph.fuzzy_output_curve, graph.fuzzy_centroid);
+  })();
+</script>
+{% endblock %}

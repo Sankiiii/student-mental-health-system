@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Overview — Campus MindCare{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Early Mental Health Detection &amp; Tiered Student Support</h1>
+    <p>A 6-layer university screening platform combining a 48-question assessment, Mamdani Fuzzy Logic, Gaussian RBF Hilbert Space distance, ML risk estimation, and deterministic safety rules.</p>
+  </div>
+  <div>
+    {% if not current_user %}
+      <a href="{{ url_for('login') }}" class="btn btn-primary">Sign In</a>
+      <a href="{{ url_for('register') }}" class="btn btn-secondary">New Student Registration</a>
+    {% elif current_user.role == 'student' %}
+      <a href="{{ url_for('student_assessment') }}" class="btn btn-primary">Start 48-Item Screening</a>
+      <a href="{{ url_for('student_history') }}" class="btn btn-secondary">View My History</a>
+    {% else %}
+      <a href="{{ url_for('counselor_dashboard') }}" class="btn btn-primary">Open Counselor Dashboard</a>
+      <a href="{{ url_for('governance') }}" class="btn btn-secondary">Model Validation &amp; Logs</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid-4" style="margin-bottom: 1.25rem;">
+  <div class="stat-box">
+    <div class="stat-label">Questionnaire Items</div>
+    <div class="stat-value">48</div>
+    <div class="stat-sub">6 research subscales + safety check</div>
+  </div>
+  <div class="stat-box low">
+    <div class="stat-label">Mamdani Fuzzy Rules</div>
+    <div class="stat-value">{{ rule_val.total_rules }}</div>
+    <div class="stat-sub">{{ rule_val.coverage_percent }}% input-space coverage</div>
+  </div>
+  <div class="stat-box">
+    <div class="stat-label">RBF-SVM Cross-Val AUC</div>
+    <div class="stat-value">{{ report.benchmarks[0].roc_auc }}</div>
+    <div class="stat-sub">{{ report.benchmarks[0].accuracy }}% 5-fold CV accuracy</div>
+  </div>
+  <div class="stat-box {% if gov.open_alerts > 0 %}urgent{% else %}low{% endif %}">
+    <div class="stat-label">Active Screenings</div>
+    <div class="stat-value">{{ gov.total_assessments }}</div>
+    <div class="stat-sub">{{ gov.open_alerts }} open safety alert(s)</div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h2>Six-Layer System Architecture</h2>
+    <ul class="layer-list">
+      <li><strong>Layer 1 — User Interface:</strong> Dedicated Student Portal and Counselor Triage Dashboard backed by role-based access control.</li>
+      <li><strong>Layer 2 — Secure Data Collection:</strong> Informed consent capture, 48-question structured screening, range validation, and safe missing-answer imputation.</li>
+      <li><strong>Layer 3 — Assessment &amp; AI Engine:</strong> Mamdani Fuzzy Inference (Gaussian membership functions + validated rule base), Gaussian RBF Kernel &amp; Hilbert Space distance, validated ML risk estimation, deterministic Safety Rule Engine, and factor explainability.</li>
+      <li><strong>Layer 4 — Risk Stratification &amp; Decision Support:</strong> Visual Output Graphs mapping each profile into Lower Concern, Needs Further Assessment, High Concern, or Urgent Safety Concern.</li>
+      <li><strong>Layer 5 — Intervention &amp; Referral:</strong> Tiered stress-release techniques, meditation, exercise plans, non-stigmatizing psychoeducation, self-help guides, professional referral, and urgent crisis support.</li>
+      <li><strong>Layer 6 — Monitoring &amp; Governance:</strong> Follow-up scheduling, longitudinal outcome tracking, 5-fold model validation metrics, and immutable audit logging.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>How to Explore the System</h2>
+    <p>This local installation comes pre-configured with realistic university accounts and longitudinal screenings so you can test both portals right away:</p>
+    <div class="table-wrap" style="margin-bottom: 1rem;">
+      <table>
+        <thead>
+          <tr>
+            <th>Role</th>
+            <th>Username</th>
+            <th>Password</th>
+            <th>Demo Profile</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Counselor</strong></td>
+            <td><code>counselor</code></td>
+            <td><code>counselor123</code></td>
+            <td>Triage queue, open safety alert, follow-ups &amp; governance</td>
+          </tr>
+          <tr>
+            <td><strong>Student</strong></td>
+            <td><code>student1</code></td>
+            <td><code>student123</code></td>
+            <td>MCA Sem 2 — longitudinal improvement across 2 check-ins</td>
+          </tr>
+          <tr>
+            <td><strong>Student</strong></td>
+            <td><code>student2</code></td>
+            <td><code>student123</code></td>
+            <td>B.Tech CSE — High Concern burnout profile</td>
+          </tr>
+          <tr>
+            <td><strong>Student</strong></td>
+            <td><code>student3</code></td>
+            <td><code>student123</code></td>
+            <td>MBA — Urgent Safety Concern (alert triggered)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <h3>Shared Backend &amp; API Status</h3>
+    <p style="color: var(--muted); font-size: 0.9rem; margin-bottom: 0.5rem;">
+      All layers run over a shared Python backend, SQLite database, salted password authentication, and JSON REST endpoints:
+    </p>
+    <ul class="info-list" style="font-size: 0.88rem;">
+      <li><code>GET /api/health</code> — Service health and monitoring check</li>
+      <li><code>GET /api/model/metrics</code> — Fuzzy rule validation &amp; RBF-SVM validation report</li>
+      <li><code>POST /api/assess</code> — Headless 48-item scoring &amp; risk stratification endpoint</li>
+    </ul>
+  </div>
+</div>
+{% endblock %}

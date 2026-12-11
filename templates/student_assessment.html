@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}48-Question Screening — Campus MindCare{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>48-Question Student Mental Health Screening</h1>
+    <p>Rate how often each statement has applied to you over the past two weeks (0 = Never to 4 = Almost Always). Safety items Q45–Q48 are mandatory.</p>
+  </div>
+</div>
+
+<div class="progress-bar-wrap">
+  <strong id="progress-text" style="font-size: 0.9rem; color: var(--navy); white-space: nowrap;">0 / 48 answered</strong>
+  <div class="progress-track">
+    <div id="progress-fill" class="progress-fill"></div>
+  </div>
+  <span style="font-size: 0.82rem; color: var(--muted); white-space: nowrap;">Missing non-safety items (&le; 2 per section) are safely imputed</span>
+</div>
+
+<form method="post" action="{{ url_for('student_assessment') }}" id="screening-form">
+  {% for section in sections %}
+    <div class="card">
+      <div class="section-banner">
+        <h3>Section {{ loop.index }} of {{ sections|length }}: {{ section.name }}</h3>
+        <p>{{ section.description }}</p>
+      </div>
+
+      <div class="table-wrap">
+        <table class="likert-table">
+          <thead>
+            <tr>
+              <th style="width: 60px;">Item</th>
+              <th>Statement</th>
+              {% for score_val, label in likert_labels.items() %}
+                <th class="opt-col">{{ score_val }}<br /><span style="font-weight: 400; text-transform: none;">{{ label }}</span></th>
+              {% endfor %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for q in section.questions %}
+              {% set saved_val = submitted_values.get(q.id) %}
+              <tr class="{% if q.is_safety %}safety-row{% endif %}">
+                <td>
+                  <strong>{{ q.id }}</strong>
+                  {% if q.is_safety %}<br /><span class="badge badge-urgent" style="font-size: 0.68rem;">Required</span>{% endif %}
+                </td>
+                <td>{{ q.text }}</td>
+                {% for score_val in range(0, 5) %}
+                  <td class="opt-col">
+                    <input
+                      type="radio"
+                      name="{{ q.id }}"
+                      value="{{ score_val }}"
+                      class="q-radio"
+                      {% if q.is_safety %}required{% endif %}
+                      {% if saved_val is not none and saved_val|string == score_val|string %}checked{% endif %}
+                    />
+                  </td>
+                {% endfor %}
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  {% endfor %}
+
+  <div class="card" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+    <div style="font-size: 0.9rem; color: var(--muted);">
+      Upon submission, Layer 3 evaluates your responses using Mamdani Fuzzy rules, Gaussian RBF Hilbert Space distance, ML risk estimation, and the Safety Rule Engine.
+    </div>
+    <div>
+      <button type="submit" class="btn btn-primary">Submit 48-Item Screening</button>
+    </div>
+  </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    var radios = document.querySelectorAll(".q-radio");
+    var textEl = document.getElementById("progress-text");
+    var fillEl = document.getElementById("progress-fill");
+
+    function updateProgress() {
+      var answered = new Set();
+      radios.forEach(function (r) {
+        if (r.checked) answered.add(r.name);
+      });
+      var count = answered.size;
+      textEl.textContent = count + " / 48 answered";
+      fillEl.style.width = ((count / 48) * 100).toFixed(1) + "%";
+    }
+
+    radios.forEach(function (r) {
+      r.addEventListener("change", updateProgress);
+    });
+    updateProgress();
+  })();
+</script>
+{% endblock %}

@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Student Registration — Campus MindCare{% endblock %}
+
+{% block content %}
+<div class="auth-box card">
+  <h2>Student Account Registration</h2>
+  <p style="color: var(--muted); font-size: 0.9rem; margin-top: 0;">
+    Register to complete the 48-question well-being screening and track your progress privately.
+  </p>
+
+  <form method="post" action="{{ url_for('register') }}">
+    <div class="form-group">
+      <label for="full_name">Full Name</label>
+      <input type="text" id="full_name" name="full_name" class="form-control" required placeholder="e.g., Rohan Mehta" />
+    </div>
+    <div class="form-group">
+      <label for="username">Username (letters and numbers only)</label>
+      <input type="text" id="username" name="username" class="form-control" required minlength="3" placeholder="e.g., rohanmca2" />
+    </div>
+    <div class="grid-2">
+      <div class="form-group">
+        <label for="department">Department / Course</label>
+        <select id="department" name="department" class="form-control">
+          <option value="MCA">MCA</option>
+          <option value="B.Tech CSE">B.Tech CSE</option>
+          <option value="MBA">MBA</option>
+          <option value="B.Sc Data Science">B.Sc Data Science</option>
+          <option value="B.Com">B.Com</option>
+          <option value="M.Sc Psychology">M.Sc Psychology</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="semester">Semester</label>
+        <select id="semester" name="semester" class="form-control">
+          {% for sem in range(1, 9) %}
+            <option value="{{ sem }}" {% if sem == 2 %}selected{% endif %}>Semester {{ sem }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label for="password">Password (minimum 6 characters)</label>
+      <input type="password" id="password" name="password" class="form-control" required minlength="6" />
+    </div>
+    <div class="form-group">
+      <label for="confirm_password">Confirm Password</label>
+      <input type="password" id="confirm_password" name="confirm_password" class="form-control" required minlength="6" />
+    </div>
+    <button type="submit" class="btn btn-primary" style="width: 100%;">Register &amp; Continue</button>
+  </form>
+
+  <p style="margin-top: 1rem; font-size: 0.9rem; color: var(--muted);">
+    Already registered? <a href="{{ url_for('login') }}">Sign in here</a>.
+  </p>
+</div>
+{% endblock %}

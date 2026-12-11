@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}Counselor Triage Dashboard — Campus MindCare{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Counselor Triage &amp; Decision Support Dashboard</h1>
+    <p>Prioritized student risk queue, active Safety Rule Engine alerts, and human review tracking.</p>
+  </div>
+  <div>
+    <a href="{{ url_for('governance') }}" class="btn btn-secondary">Model Validation &amp; Audit Logs</a>
+  </div>
+</div>
+
+{% if alerts %}
+  <div class="crisis-banner">
+    <h3>Active Safety Rule Engine Alerts ({{ alerts|length }})</h3>
+    <p style="margin: 0 0 0.65rem; font-size: 0.9rem;">Cases below triggered automated urgent or high-priority safety rules and require prompt human review:</p>
+    <div class="table-wrap" style="background: #ffffff; border-radius: 5px; border: 1px solid #fca5a5;">
+      <table>
+        <thead>
+          <tr>
+            <th>Severity</th>
+            <th>Student</th>
+            <th>Department</th>
+            <th>Trigger Reason</th>
+            <th>Created</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for a in alerts %}
+            <tr>
+              <td><span class="badge {% if a.severity == 'Critical' %}badge-urgent{% else %}badge-high{% endif %}">{{ a.severity }}</span></td>
+              <td><strong>{{ a.full_name }}</strong> (<code>{{ a.username }}</code>)</td>
+              <td>{{ a.department }} Sem {{ a.semester }}</td>
+              <td style="font-size: 0.86rem;">{{ a.reason }}</td>
+              <td>{{ a.created_at }}</td>
+              <td><a href="{{ url_for('counselor_case', assessment_id=a.assessment_id) }}" class="btn btn-danger btn-sm">Review Now</a></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endif %}
+
+<div class="grid-4" style="margin-bottom: 1.25rem;">
+  <div class="stat-box urgent">
+    <div class="stat-label">Urgent Safety Concern</div>
+    <div class="stat-value">{{ gov.tier_counts['Urgent Safety Concern'] }}</div>
+    <div class="stat-sub">Immediate crisis protocol</div>
+  </div>
+  <div class="stat-box high">
+    <div class="stat-label">High Concern</div>
+    <div class="stat-value">{{ gov.tier_counts['High Concern'] }}</div>
+    <div class="stat-sub">Priority counselor referral</div>
+  </div>
+  <div class="stat-box moderate">
+    <div class="stat-label">Needs Further Assessment</div>
+    <div class="stat-value">{{ gov.tier_counts['Needs Further Assessment'] }}</div>
+    <div class="stat-sub">Sub-threshold early support</div>
+  </div>
+  <div class="stat-box low">
+    <div class="stat-label">Lower Concern</div>
+    <div class="stat-value">{{ gov.tier_counts['Lower Concern'] }}</div>
+    <div class="stat-sub">Preventive wellness tracking</div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Prioritized Screening Queue</h2>
+  <div class="filter-tabs">
+    <a href="{{ url_for('counselor_dashboard', tier='all') }}" class="{% if tier_filter == 'all' %}active{% endif %}">All Cases ({{ gov.total_assessments }})</a>
+    {% for tier in risk_tiers %}
+      <a href="{{ url_for('counselor_dashboard', tier=tier) }}" class="{% if tier_filter == tier %}active{% endif %}">{{ tier }} ({{ gov.tier_counts[tier] }})</a>
+    {% endfor %}
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Case ID</th>
+          <th>Student</th>
+          <th>Dept / Sem</th>
+          <th>Submitted</th>
+          <th>Composite</th>
+          <th>Fuzzy / ML</th>
+          <th>Stratified Tier</th>
+          <th>Safety Rule</th>
+          <th>Review Status</th>
+          <th>Details</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in queue %}
+          {% set t = row.final_tier %}
+          {% set bc = 'badge-urgent' if t == 'Urgent Safety Concern' else ('badge-high' if t == 'High Concern' else ('badge-needs' if t == 'Needs Further Assessment' else 'badge-lower')) %}
+          <tr>
+            <td>#{{ row.id }}</td>
+            <td><strong>{{ row.full_name }}</strong><br /><span style="font-size: 0.8rem; color: var(--muted);">{{ row.username }}</span></td>
+            <td>{{ row.department }} / S{{ row.semester }}</td>
+            <td style="font-size: 0.84rem;">{{ row.submitted_at }}</td>
+            <td><strong>{{ "%.1f"|format(row.composite_score) }}</strong></td>
+            <td style="font-size: 0.85rem;">{{ "%.1f"|format(row.fuzzy_score) }} / {{ "%.1f"|format(row.ml_risk_score) }}</td>
+            <td><span class="badge {{ bc }}">{{ t }}</span></td>
+            <td><span class="badge {% if row.safety_class == 'CLASS_A_CRITICAL' %}badge-urgent{% elif row.safety_class == 'CLASS_B_HIGH_PRIORITY' %}badge-high{% else %}badge-neutral{% endif %}">{{ row.safety_class }}</span></td>
+            <td><span class="badge badge-neutral">{{ row.review_status }}</span></td>
+            <td><a href="{{ url_for('counselor_case', assessment_id=row.id) }}" class="btn btn-primary btn-sm">Inspect</a></td>
+          </tr>
+        {% else %}
+          <tr><td colspan="10" style="text-align: center; color: var(--muted);">No screening records match this filter.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
